@@ -1,14 +1,8 @@
 # mongo_slim.py
-# Purpose: Make a smaller copy of the MongoDB staging extract (option 2 agreed
-#          with Jerry). Every report keeps all of its fields, but inside each drug
-#          the openfda block keeps only the names (generic, brand, manufacturer,
-#          substance). The long code lists (NDC numbers, SPL ids, UNII, RxCUI, ...)
-#          are removed.
-# Run on the EMR primary node:
-#   python3 mongo_slim.py
-# Input:  s3://BUCKET/mongo_staging/faers_raw_scope/part-*.txt.gz
-# Output: s3://BUCKET/mongo_staging/faers_raw_scope_slim/part-*.jsonl.gz
-#         slim_counts_<time>.csv (reports and MB before/after per file), also copied to s3://BUCKET/logs/
+# This python file will give us a smaller version of the Mongo extract: reports stay the same,
+# but each drug's openfda block only keeps the name fields, the NDC/SPL/UNII code
+# lists are dropped.
+# We will run this on the EMR primary node using the following command: python3 mongo_slim.py
 
 import os
 import time
@@ -23,7 +17,7 @@ BUCKET = "isom671-faers-suhail"
 IN_PREFIX = "mongo_staging/faers_raw_scope/"
 OUT_PREFIX = "mongo_staging/faers_raw_scope_slim/"
 KEEP = ["generic_name", "brand_name", "manufacturer_name", "substance_name"]
-WORKERS = 2        # the Spark driver may be running on this node at the same time
+WORKERS = 2        # spark may be running at the same time
 TMP = "/mnt/tmp/faers"
 
 

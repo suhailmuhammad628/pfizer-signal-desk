@@ -1,30 +1,19 @@
 # silver_flatten.py
-# Purpose: Turn the bronze FAERS JSON Lines (one nested report per line) into
-#          three flat Parquet tables (the silver layer):
-#            silver/report          one row per report version, with is_latest_version
-#            silver/report_drug     one row per drug listed on a report
-#            silver/report_reaction one row per reaction (MedDRA preferred term) on a report
-#          A report can appear several times with different safetyreportversion
-#          values (follow-ups). The latest version per safetyreportid is flagged.
-# Run on the EMR primary node:
-#   spark-submit silver_flatten.py
-# Input:  s3://BUCKET/bronze/faers/year=YYYY/quarter=Qn/*.jsonl.gz
-# Output: s3://BUCKET/silver_full/<table>/year=YYYY/quarter=Qn/*.parquet
-#         s3://BUCKET/logs/silver_full_counts/ (row counts and run times, one CSV)
+# This python file turns the bronze JSON (nested reports) into 3 flat parquet tables: report, report_drug, and report_reaction.
+# It would also flag the latest version of each report (is_latest_version)
+# It would run on EMR using this command: spark-submit silver_flatten.py
 
 import time
 from pyspark.sql import SparkSession
 
 BASE = "s3://isom671-faers-suhail"
 BRONZE = BASE + "/bronze/faers/"
-SILVER = BASE + "/silver_full/"   # silver/ = first run (2024-2025); silver_full/ = all of bronze (2016-2025)
+SILVER = BASE + "/silver_full/"   # silver/ was the 2024-2025 run
 
 spark = SparkSession.builder.appName("faers-silver-flatten").getOrCreate()
 run_start = time.time()
 
-# Only the fields we need. Giving Spark the schema means it does not have to
-# read all the JSON once just to infer it, and it skips the large openfda
-# lists (NDC codes, SPL ids) that we do not use.
+# We will only have the fields we need (no schema inference, skips the big openfda lists)
 SCHEMA = """
 safetyreportid STRING, safetyreportversion STRING,
 receivedate STRING, receiptdate STRING, reporttype STRING,
@@ -47,12 +36,11 @@ patient STRUCT<
 >
 """
 
-# 1. Read bronze. year and quarter come from the folder names (partition discovery).
+# Read bronze, year/quarter come from the folder names
 bronze = spark.read.schema(SCHEMA).json(BRONZE)
 bronze.createOrReplaceTempView("bronze")
 
-# 2. Rank the versions of each report: rank 1 = latest version.
-#    Ties on version are broken by the later receipt date, then the later file quarter.
+# Rank versions of each report, 1 = latest
 ranked = spark.sql("""
     SELECT *,
            row_number() OVER (PARTITION BY safetyreportid
@@ -69,7 +57,7 @@ bronze_rows = ranked.count()
 read_secs = round(time.time() - t)
 print("[INFO] Bronze reports read:", bronze_rows, "in", read_secs, "s")
 
-# 3. Report table: one row per report version.
+# Report table
 report = spark.sql("""
     SELECT safetyreportid,
            CAST(safetyreportversion AS INT)            AS safetyreportversion,
@@ -112,7 +100,7 @@ report = spark.sql("""
     FROM ranked
 """)
 
-# 4. Drug table: posexplode gives each drug its position on the report (drug_seq).
+# Drug table (posexplode keeps the drug position as drug_seq)
 report_drug = spark.sql("""
     SELECT safetyreportid,
            CAST(safetyreportversion AS INT)            AS safetyreportversion,
@@ -133,7 +121,7 @@ report_drug = spark.sql("""
     LATERAL VIEW posexplode(patient.drug) dv AS drug_pos, d
 """)
 
-# 5. Reaction table: one row per MedDRA preferred term.
+# Reaction table
 report_reaction = spark.sql("""
     SELECT safetyreportid,
            CAST(safetyreportversion AS INT)            AS safetyreportversion,
@@ -145,9 +133,7 @@ report_reaction = spark.sql("""
     LATERAL VIEW explode(patient.reaction) rv AS rx
 """)
 
-# 6. Write each table as Parquet, one folder per year and quarter.
-#    repartition("year", "quarter") puts each quarter in one task, so every
-#    folder gets one large file instead of hundreds of small ones.
+# We will write parquet partitioned by year/quarter (repartition = one file per quarter)
 results = [("bronze_reports_read", bronze_rows, read_secs)]
 for name, df in [("report", report), ("report_drug", report_drug), ("report_reaction", report_reaction)]:
     t = time.time()
@@ -160,7 +146,7 @@ for name, df in [("report", report), ("report_drug", report_drug), ("report_reac
     print("[INFO] %s: %d rows written in %d s" % (SILVER + name, rows, secs))
     results.append((name, rows, secs))
 
-# 7. Checks that go into the report and the README.
+# Checks
 report_pq = spark.read.parquet(SILVER + "report")
 report_pq.createOrReplaceTempView("report_pq")
 checks = spark.sql("""

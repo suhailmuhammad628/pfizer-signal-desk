@@ -1,11 +1,7 @@
 # bronze_check.py
-# Purpose: Reconcile the bronze layer against the openFDA manifest. Counts the
-#          reports (lines) in every year/quarter folder of bronze and compares
-#          them with the record counts openFDA lists for that quarter.
-#          Read-only: it does not change bronze or silver.
-# Run on the EMR primary node, in the folder that holds faers_manifest.csv:
+# This python file counts reports per quarter in bronze and compares with the manifest counts
+# (only reads, nothing is changed). One can run it next to faers_manifest.csv using this command:
 #   spark-submit bronze_check.py
-# Output: a quarter-by-quarter table on screen and s3://BUCKET/logs/bronze_check/
 
 import pandas as pd
 from pyspark.sql import SparkSession
@@ -14,7 +10,7 @@ BASE = "s3://isom671-faers-suhail"
 
 spark = SparkSession.builder.appName("faers-bronze-check").getOrCreate()
 
-# Expected counts per quarter from the manifest (small file, read with pandas).
+# expected counts from the manifest
 manifest = pd.read_csv("faers_manifest.csv")
 expected = manifest.groupby("quarter").agg(files_listed=("file", "count"),
                                            listed=("records", "sum")).reset_index()
@@ -22,7 +18,7 @@ expected["year"] = expected["quarter"].str[:4].astype(int)
 expected["quarter"] = expected["quarter"].str[4:].str.upper()
 spark.createDataFrame(expected).createOrReplaceTempView("expected")
 
-# Actual counts: one line in bronze = one report.
+# actual counts (1 line = 1 report)
 spark.read.text(BASE + "/bronze/faers/").createOrReplaceTempView("bronze_text")
 check = spark.sql("""
     SELECT e.year, e.quarter, e.files_listed, e.listed,

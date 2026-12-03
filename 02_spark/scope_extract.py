@@ -1,37 +1,27 @@
 # scope_extract.py
-# Purpose: Tag the drug rows that belong to our 15 study drugs, count reports
-#          per drug, and extract the original (raw) JSON of every in-scope
-#          report for MongoDB.
-#            <silver>/report_drug_scope  one row per in-scope drug mention, with brand, class, Pfizer flag
-#            logs/scope_counts_full/     reports per drug (suspect, serious, death)
-#            mongo_staging/faers_raw_scope/  raw JSON Lines (gzip) of reports where a study drug
-#                                        is a suspect (only when RAW_EXTRACT = True)
-# Run on the EMR primary node, after silver_flatten.py:
-#   aws s3 cp scope_drugs.csv s3://BUCKET/config/scope_drugs.csv
+# This python file tags the drug rows for our 15 drugs (report_drug_scope), counts reports per drug,
+# and if RAW_EXTRACT is True also pulls the raw JSON of those reports for MongoDB
+# This needs to be run after silver_flatten.py using this command:
+#   aws s3 cp scope_drugs.csv s3://isom671-faers-suhail/config/scope_drugs.csv
 #   spark-submit scope_extract.py
-# Input:  s3://BUCKET/<silver>/report_drug, s3://BUCKET/<silver>/report,
-#         s3://BUCKET/bronze/faers, s3://BUCKET/config/scope_drugs.csv
 
 import time
 from pyspark.sql import SparkSession
 
 BASE = "s3://isom671-faers-suhail"
-SILVER = BASE + "/silver_full/"   # which silver to tag: silver/ (2024-2025) or silver_full/ (2016-2025)
-RAW_EXTRACT = False               # True also writes the raw JSON for MongoDB (done for 2024-2025 on the first run)
+SILVER = BASE + "/silver_full/" # silver/ = 2024-2025, silver_full/ = 2016-2025
+RAW_EXTRACT = False # True also writes the raw JSON for MongoDB
 
 spark = SparkSession.builder.appName("faers-scope-extract").getOrCreate()
 run_start = time.time()
 
-# 1. The study drugs. match_term is searched for in the active substance,
-#    generic name and product name, so "TOFACITINIB CITRATE" and "XELJANZ"
-#    (whose generic name is tofacitinib) both match.
+# Our 15 drugs, match_term is searched in substance / generic / product name
 scope = spark.read.option("header", True).csv(BASE + "/config/scope_drugs.csv")
 scope.createOrReplaceTempView("scope")
 spark.read.parquet(SILVER + "report_drug").createOrReplaceTempView("report_drug")
 spark.read.parquet(SILVER + "report").createOrReplaceTempView("report")
 
-# 2. Tag drug rows. The scope table has 15 rows, so Spark broadcasts it to
-#    every executor instead of shuffling the 11.6M drug rows.
+# Tag drug rows (scope table is tiny so broadcast it)
 drug_scope = spark.sql("""
     SELECT /*+ BROADCAST(s) */
            d.safetyreportid, d.safetyreportversion, d.drug_seq, d.drug_role, d.product_name,
@@ -55,8 +45,7 @@ t = time.time()
 print("[INFO] report_drug_scope: %d rows written in %d s"
       % (drug_scope.count(), round(time.time() - t)))
 
-# 3. Reports per drug. A report counts once per drug even if the drug is
-#    listed several times on it.
+# Reports per drug (distinct, a drug can be listed twice on one report)
 counts = spark.sql("""
     SELECT s.drug_class, s.brand, s.ingredient, s.is_pfizer,
            COUNT(DISTINCT s.safetyreportid)                               AS any_role_reports,
@@ -72,9 +61,8 @@ counts.show(20, truncate=False)
 (counts.coalesce(1).write.mode("overwrite").option("header", True)
        .csv(BASE + "/logs/scope_counts_full"))
 
-# 4. Raw JSON for MongoDB: reports where at least one study drug is a suspect.
-#    Bronze is read as plain text, so each line stays exactly as openFDA sent it;
-#    only the report id and version are pulled out to join on (latest version only).
+# Raw JSON for Mongo: reports where one of our drugs is a suspect
+# (bronze read as text so the JSON stays as is, join on id + version)
 if RAW_EXTRACT:
     spark.sql("""
         SELECT DISTINCT safetyreportid, safetyreportversion FROM drug_scope WHERE drug_role = 1
