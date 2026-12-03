@@ -1,0 +1,12 @@
+metric,value,seconds
+bronze_reports_read,2734715,173
+report,2734715,16
+report_drug,11573404,55
+report_reaction,8605165,15
+report_versions,2734715,0
+distinct_reports,2734715,0
+latest_versions,2734715,0
+missing_receive_date,0,0
+missing_age,1101804,0
+reports_without_drugs,0,0
+total_run_seconds,0,272

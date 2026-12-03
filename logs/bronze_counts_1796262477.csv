@@ -1,0 +1,10 @@
+quarter,file,listed,written,seconds,s3_key
+2025q1,https://download.open.fda.gov/drug/event/2025q1/drug-event-0009-of-0028.json.zip,12000,12000,113,bronze/faers/year=2025/quarter=Q1/drug-event-0009-of-0028.jsonl.gz
+2025q1,https://download.open.fda.gov/drug/event/2025q1/drug-event-0010-of-0028.json.zip,12000,12000,15,bronze/faers/year=2025/quarter=Q1/drug-event-0010-of-0028.jsonl.gz
+2025q1,https://download.open.fda.gov/drug/event/2025q1/drug-event-0011-of-0028.json.zip,12000,12000,10,bronze/faers/year=2025/quarter=Q1/drug-event-0011-of-0028.jsonl.gz
+2025q1,https://download.open.fda.gov/drug/event/2025q1/drug-event-0012-of-0028.json.zip,12000,12000,11,bronze/faers/year=2025/quarter=Q1/drug-event-0012-of-0028.jsonl.gz
+2025q1,https://download.open.fda.gov/drug/event/2025q1/drug-event-0013-of-0028.json.zip,12000,12000,6,bronze/faers/year=2025/quarter=Q1/drug-event-0013-of-0028.jsonl.gz
+2025q1,https://download.open.fda.gov/drug/event/2025q1/drug-event-0014-of-0028.json.zip,12000,12000,4,bronze/faers/year=2025/quarter=Q1/drug-event-0014-of-0028.jsonl.gz
+2025q1,https://download.open.fda.gov/drug/event/2025q1/drug-event-0015-of-0028.json.zip,12000,12000,4,bronze/faers/year=2025/quarter=Q1/drug-event-0015-of-0028.jsonl.gz
+2025q1,https://download.open.fda.gov/drug/event/2025q1/drug-event-0016-of-0028.json.zip,12000,12000,4,bronze/faers/year=2025/quarter=Q1/drug-event-0016-of-0028.jsonl.gz
+2025q1,https://download.open.fda.gov/drug/event/2025q1/drug-event-0017-of-0028.json.zip,12000,12000,5,bronze/faers/year=2025/quarter=Q1/drug-event-0017-of-0028.jsonl.gz

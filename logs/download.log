@@ -1,0 +1,21 @@
+nohup: ignoring input
+/usr/local/lib/python3.9/site-packages/boto3/compat.py:89: PythonDeprecationWarning: Boto3 will no longer support Python 3.9 starting April 29, 2026. To continue receiving service updates, bug fixes, and security updates please upgrade to Python 3.10 or later. More information can be found here: https://aws.amazon.com/blogs/developer/python-support-policy-updates-for-aws-sdks-and-tools/
+  warnings.warn(warning, PythonDeprecationWarning)
+[INFO] Files to process: 9 | already in S3: 223 | workers: 3
+/usr/local/lib/python3.9/site-packages/boto3/compat.py:89: PythonDeprecationWarning: Boto3 will no longer support Python 3.9 starting April 29, 2026. To continue receiving service updates, bug fixes, and security updates please upgrade to Python 3.10 or later. More information can be found here: https://aws.amazon.com/blogs/developer/python-support-policy-updates-for-aws-sdks-and-tools/
+  warnings.warn(warning, PythonDeprecationWarning)
+[INFO] 2025q1 drug-event-0011-of-0028: 12000 reports in 10 s
+/usr/local/lib/python3.9/site-packages/boto3/compat.py:89: PythonDeprecationWarning: Boto3 will no longer support Python 3.9 starting April 29, 2026. To continue receiving service updates, bug fixes, and security updates please upgrade to Python 3.10 or later. More information can be found here: https://aws.amazon.com/blogs/developer/python-support-policy-updates-for-aws-sdks-and-tools/
+  warnings.warn(warning, PythonDeprecationWarning)
+[INFO] 2025q1 drug-event-0010-of-0028: 12000 reports in 15 s
+[INFO] 2025q1 drug-event-0012-of-0028: 12000 reports in 11 s
+[INFO] 2025q1 drug-event-0013-of-0028: 12000 reports in 6 s
+[INFO] 2025q1 drug-event-0014-of-0028: 12000 reports in 4 s
+[INFO] 2025q1 drug-event-0015-of-0028: 12000 reports in 4 s
+[INFO] 2025q1 drug-event-0016-of-0028: 12000 reports in 4 s
+[INFO] 2025q1 drug-event-0017-of-0028: 12000 reports in 5 s
+/usr/local/lib/python3.9/site-packages/boto3/compat.py:89: PythonDeprecationWarning: Boto3 will no longer support Python 3.9 starting April 29, 2026. To continue receiving service updates, bug fixes, and security updates please upgrade to Python 3.10 or later. More information can be found here: https://aws.amazon.com/blogs/developer/python-support-policy-updates-for-aws-sdks-and-tools/
+  warnings.warn(warning, PythonDeprecationWarning)
+[INFO] 2025q1 drug-event-0009-of-0028: 12000 reports in 113 s
+[INFO] Finished 9 files, 108000 reports in 1.9 minutes
+[INFO] Files where written != listed: 0
