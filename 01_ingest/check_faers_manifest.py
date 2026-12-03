@@ -1,9 +1,7 @@
 # check_faers_manifest.py
-# Purpose: Read openFDA's list of download files and report how many FAERS
-#          drug-event files, records and megabytes exist per quarter.
-#          Only the small download list is fetched; no data files.
-# Run:     python check_faers_manifest.py
-# Output:  a quarter-by-quarter table on screen and faers_manifest.csv
+# This python file reads openFDA's download list (download.json) and counts drug-event files,
+# records and MB per quarter -> faers_manifest.csv. It will not download any data files.
+# To run use this command: python check_faers_manifest.py
 
 import requests
 import pandas as pd
@@ -19,12 +17,12 @@ event = manifest["results"]["drug"]["event"]
 print("[INFO] Export date:", event["export_date"])
 print("[INFO] Total drug-event records in openFDA:", event["total_records"])
 
-# One row per downloadable file (openFDA calls them partitions)
+# one row per file ("partitions" in openFDA)
 parts = pd.DataFrame(event["partitions"])
 parts["records"] = parts["records"].astype(int)
 parts["size_mb"] = parts["size_mb"].astype(float)
 
-# The quarter is in the file path, e.g. .../drug/event/2024q1/drug-event-0001-of-0030.json.zip
+# quarter comes from the path, e.g. .../event/2024q1/drug-event-0001-of-0030.json.zip
 parts["quarter"] = parts["file"].str.extract(r"/event/(\d{4}q\d)/", expand=False)
 parts = parts.dropna(subset=["quarter"])
 parts["year"] = parts["quarter"].str[:4].astype(int)
@@ -46,7 +44,7 @@ print("[INFO] Full window (2016-2025): files =", summary["files"].sum(),
       "| records =", summary["records"].sum(),
       "| zipped MB =", round(summary["zipped_mb"].sum()))
 
-# Labels and NDC are small; print their size so we know what to expect
+# label and ndc sizes, just for reference
 for name in ["label", "ndc"]:
     info = manifest["results"]["drug"][name]
     mb = sum(float(p["size_mb"]) for p in info["partitions"])
