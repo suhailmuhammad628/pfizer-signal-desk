@@ -1,15 +1,15 @@
 # download_faers.py
-# Purpose: Download openFDA drug-event zip files for the chosen quarters,
-#          stream each into gzipped JSON Lines (one report per line), and
-#          upload to S3 as the bronze layer. Several files run at the same
-#          time to use the node's CPU cores. Files already in S3 are skipped,
-#          so the script can be restarted safely after a failure.
-# Run on the EMR primary node:
+# The purpose of this python file is to download openFDA drug-event zip files for the chosen quarters,
+# then stream each into gzipped JSON Lines (one report per line), and
+# then upload to S3 as the bronze layer. Several files run at the same
+# time to use the node's CPU cores. Files already in S3 are skipped,
+# so the script can be restarted safely after a failure.
+# We are running this on the EMR primary node using this method:
 #   pip3 install --user ijson requests pandas boto3
 #   python3 download_faers.py
 # Input:  faers_manifest.csv (from check_faers_manifest.py)
 # Output: s3://BUCKET/bronze/faers/year=YYYY/quarter=Qn/<file>.jsonl.gz
-#         bronze_counts_<time>.csv (listed vs written records per file), also copied to s3://BUCKET/logs/
+# bronze_counts_<time>.csv (listed vs written records per file), also copied to s3://BUCKET/logs/
 
 import os
 import time
@@ -24,7 +24,7 @@ import requests
 import pandas as pd
 
 BUCKET = "isom671-faers-suhail"
-FIRST_QUARTER = "2024q1"
+FIRST_QUARTER = "2016q1"
 LAST_QUARTER = "2025q4"
 WORKERS = 3        # m5.xlarge primary has 4 cores; leave one free
 LIMIT_FILES = None
