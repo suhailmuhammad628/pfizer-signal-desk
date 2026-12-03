@@ -1,0 +1,13 @@
+nohup: ignoring input
+/usr/local/lib/python3.9/site-packages/boto3/compat.py:89: PythonDeprecationWarning: Boto3 will no longer support Python 3.9 starting April 29, 2026. To continue receiving service updates, bug fixes, and security updates please upgrade to Python 3.10 or later. More information can be found here: https://aws.amazon.com/blogs/developer/python-support-policy-updates-for-aws-sdks-and-tools/
+  warnings.warn(warning, PythonDeprecationWarning)
+[INFO] Files to slim: 8 | workers: 2
+[INFO] part-00001-cfe4c8cc-d20b-4dde-9d9c-5b5eacabd5d9-c000.jsonl.gz: 17982 reports, 959 MB -> 213 MB of JSON in 34 s
+[INFO] part-00000-cfe4c8cc-d20b-4dde-9d9c-5b5eacabd5d9-c000.jsonl.gz: 14514 reports, 1010 MB -> 218 MB of JSON in 35 s
+[INFO] part-00002-cfe4c8cc-d20b-4dde-9d9c-5b5eacabd5d9-c000.jsonl.gz: 19253 reports, 950 MB -> 214 MB of JSON in 32 s
+[INFO] part-00003-cfe4c8cc-d20b-4dde-9d9c-5b5eacabd5d9-c000.jsonl.gz: 20924 reports, 954 MB -> 217 MB of JSON in 32 s
+[INFO] part-00004-cfe4c8cc-d20b-4dde-9d9c-5b5eacabd5d9-c000.jsonl.gz: 20399 reports, 959 MB -> 216 MB of JSON in 30 s
+[INFO] part-00005-cfe4c8cc-d20b-4dde-9d9c-5b5eacabd5d9-c000.jsonl.gz: 13190 reports, 952 MB -> 205 MB of JSON in 30 s
+[INFO] part-00006-cfe4c8cc-d20b-4dde-9d9c-5b5eacabd5d9-c000.jsonl.gz: 16631 reports, 904 MB -> 200 MB of JSON in 30 s
+[INFO] part-00007-cfe4c8cc-d20b-4dde-9d9c-5b5eacabd5d9-c000.jsonl.gz: 16168 reports, 953 MB -> 208 MB of JSON in 31 s
+[INFO] Finished 8 files, 139061 reports: 7641 MB -> 1691 MB of JSON (78% smaller) in 2.1 minutes

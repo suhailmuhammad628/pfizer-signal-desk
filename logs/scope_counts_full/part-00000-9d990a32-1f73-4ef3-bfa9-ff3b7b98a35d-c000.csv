@@ -1,0 +1,16 @@
+drug_class,brand,ingredient,is_pfizer,any_role_reports,suspect_reports,suspect_serious,suspect_death
+Androgen receptor inhibitor,Xtandi,enzalutamide,1,45798,41755,25594,7746
+Androgen receptor inhibitor,Erleada,apalutamide,0,10920,9754,6164,1314
+Androgen receptor inhibitor,Nubeqa,darolutamide,0,4731,3460,2714,526
+Anticoagulant (DOAC),Eliquis,apixaban,1,250523,153382,118518,27434
+Anticoagulant (DOAC),Xarelto,rivaroxaban,0,159235,106540,94669,17337
+Anticoagulant (DOAC),Pradaxa,dabigatran,0,38829,30685,26820,4618
+Anticoagulant (DOAC),Savaysa,edoxaban,0,15725,8329,7990,1029
+CDK4/6 inhibitor,Ibrance,palbociclib,1,92241,89022,47053,11037
+CDK4/6 inhibitor,Kisqali,ribociclib,0,29500,28858,23626,4626
+CDK4/6 inhibitor,Verzenio,abemaciclib,0,17677,16923,8895,1303
+COVID-19 oral antiviral,Paxlovid,nirmatrelvir/ritonavir,1,54904,51779,8749,466
+COVID-19 oral antiviral,Lagevrio,molnupiravir,0,5062,4770,2041,421
+JAK inhibitor,Xeljanz,tofacitinib,1,175154,149954,68896,7600
+JAK inhibitor,Rinvoq,upadacitinib,0,71329,68399,45581,2564
+JAK inhibitor,Olumiant,baricitinib,0,9260,8227,5477,724

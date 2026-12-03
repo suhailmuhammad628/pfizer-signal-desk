@@ -9,15 +9,15 @@
 # Run on the EMR primary node:
 #   spark-submit silver_flatten.py
 # Input:  s3://BUCKET/bronze/faers/year=YYYY/quarter=Qn/*.jsonl.gz
-# Output: s3://BUCKET/silver/<table>/year=YYYY/quarter=Qn/*.parquet
-#         s3://BUCKET/logs/silver_counts/ (row counts and run times, one CSV)
+# Output: s3://BUCKET/silver_full/<table>/year=YYYY/quarter=Qn/*.parquet
+#         s3://BUCKET/logs/silver_full_counts/ (row counts and run times, one CSV)
 
 import time
 from pyspark.sql import SparkSession
 
 BASE = "s3://isom671-faers-suhail"
 BRONZE = BASE + "/bronze/faers/"
-SILVER = BASE + "/silver/"
+SILVER = BASE + "/silver_full/"   # silver/ = first run (2024-2025); silver_full/ = all of bronze (2016-2025)
 
 spark = SparkSession.builder.appName("faers-silver-flatten").getOrCreate()
 run_start = time.time()
@@ -157,7 +157,7 @@ for name, df in [("report", report), ("report_drug", report_drug), ("report_reac
        .parquet(SILVER + name))
     secs = round(time.time() - t)
     rows = spark.read.parquet(SILVER + name).count()
-    print("[INFO] silver/%s: %d rows written in %d s" % (name, rows, secs))
+    print("[INFO] %s: %d rows written in %d s" % (SILVER + name, rows, secs))
     results.append((name, rows, secs))
 
 # 7. Checks that go into the report and the README.
@@ -179,7 +179,7 @@ for key, value in checks.asDict().items():
 results.append(("total_run_seconds", 0, round(time.time() - run_start)))
 (spark.createDataFrame(results, ["metric", "value", "seconds"])
       .coalesce(1).write.mode("overwrite").option("header", True)
-      .csv(BASE + "/logs/silver_counts"))
+      .csv(BASE + "/logs/silver_full_counts"))
 
 print("[INFO] Silver layer finished in %.1f minutes" % ((time.time() - run_start) / 60))
 spark.stop()
