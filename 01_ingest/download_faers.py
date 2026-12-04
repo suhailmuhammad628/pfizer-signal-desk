@@ -75,6 +75,9 @@ if __name__ == "__main__":
             done.add(obj["Key"])
     rows = [r for r in todo.to_dict("records") if s3_key(r) not in done]
     print("[INFO] Files to process:", len(rows), "| already in S3:", len(todo) - len(rows), "| workers:", WORKERS)
+    if not rows:    # nothing new, e.g. when the Airflow DAG runs it again
+        print("[INFO] Bronze is already complete")
+        raise SystemExit(0)
 
     start = time.time()
     with Pool(WORKERS) as pool:
