@@ -1,0 +1,7 @@
+== Physical Plan ==
+*(1) Project [drug#5, reaction#6, prr#12]
++- *(1) Filter (isnotnull(is_signal#18) AND is_signal#18)
+   +- *(1) ColumnarToRow
+      +- FileScan parquet spark_catalog.pfizer_dw.signal_quarter[drug#5,reaction#6,prr#12,is_signal#18,year#19,quarter#20] Batched: true, DataFilters: [isnotnull(is_signal#18), is_signal#18], Format: Parquet, Location: InMemoryFileIndex(1 paths)[s3://isom671-faers-gold-wes/gold/signal_quarter/year=2025/quarter=Q2], PartitionFilters: [isnotnull(year#19), isnotnull(quarter#20), (year#19 = 2025), (quarter#20 = Q2)], PushedFilters: [IsNotNull(is_signal), EqualTo(is_signal,true)], ReadSchema: struct<drug:string,reaction:string,prr:double,is_signal:boolean>
+
+
