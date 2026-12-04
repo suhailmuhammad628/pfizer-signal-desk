@@ -1,0 +1,9 @@
+check,value,source
+Reports loaded (bronze = silver),"13,836,635",Part A reconciliation: 0 of 40 quarters differ (logs/bronze_check)
+Reports with a suspect drug and a reaction,"13,810,962 (99.8%)",03_warehouse/results/Q5.csv
+Drug-reaction-quarter pairs scored,"14,187,784",gold_signals.py log
+Fact rows that disagree with the signal table,0,build_dims_facts.py log
+Rows where a + b + c + d differs from n,0,gold_signals.py log
+Older case versions removed,0,openFDA publishes only the latest version of each case
+Unit-test checks passed,18 of 18,03_warehouse/test_signal_math.py
+Raw JSON (bronze) vs Parquet (silver),68.0 GiB vs 1.3 GiB,03_warehouse/results/storage_sizes.txt
