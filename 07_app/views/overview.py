@@ -7,6 +7,7 @@
 
 from pathlib import Path
 
+import altair as alt
 import pandas as pd
 import streamlit as st
 
@@ -56,7 +57,12 @@ st.caption("Ranked within each drug by number of reports. Label Review shows whe
 
 # 4. competitor view: the four anticoagulants and GI haemorrhage
 st.subheader("Anticoagulants and GI haemorrhage, 2016–2025")
-st.bar_chart(anticoag, x="drug", y="median_ror")
+# altair lets the drug names on the x-axis stay horizontal (labelAngle=0)
+gi_chart = alt.Chart(anticoag).mark_bar().encode(
+    x=alt.X("drug:N", title="Drug", axis=alt.Axis(labelAngle=0)),
+    y=alt.Y("median_ror:Q", title="Median ROR"),
+)
+st.altair_chart(gi_chart)
 st.dataframe(anticoag, hide_index=True, width="stretch", column_config={
     "drug": "Drug",
     "quarters_with_reports": "Quarters with reports",
