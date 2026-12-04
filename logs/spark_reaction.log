@@ -1,0 +1,13 @@
+[INFO] reaction terms: MapReduce 16515 | Spark 16515 | terms that differ: 0
+[INFO] report-term pairs counted: MapReduce 4359951 | Spark 4359951
+[INFO] run time: MapReduce 473 s | Spark 69 s | Spark 6.9x faster
+[INFO]    Off label use                            95056 reports
+[INFO]    Drug ineffective                         79955 reports
+[INFO]    Fatigue                                  54353 reports
+[INFO]    Death                                    53328 reports
+[INFO]    Product dose omission issue              50957 reports
+[INFO]    Nausea                                   49187 reports
+[INFO]    Diarrhoea                                46368 reports
+[INFO]    Headache                                 37958 reports
+[INFO]    Pruritus                                 36111 reports
+[INFO]    Dyspnoea                                 35920 reports
