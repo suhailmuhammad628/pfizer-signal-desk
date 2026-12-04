@@ -53,7 +53,7 @@ Reviewer decisions -> MySQL -> Sqoop -> warehouse (closed loop)
 | Folder | Contents | Owner |
 |---|---|---|
 | `01_ingest/` | manifest check, pilot run, bronze download | Muhammad Suhail |
-| `02_spark/` | bronze reconciliation, silver tables, drug scope tagging, Spark SQL tables and benchmark, MapReduce vs Spark | Muhammad Suhail |
+| `02_spark/` | bronze reconciliation, silver tables, drug scope tagging, Spark SQL tables and benchmark, MapReduce vs Spark, Structured Streaming demo | Muhammad Suhail |
 | `03_warehouse/` | star schema, gold marts, PRR/ROR signals, analytics queries and results | Yuewen Wei |
 | `04_mysql/` | operational schema, mart loader (Spark JDBC), review workflow | Yuan Chen |
 | `05_mongodb/` | slimmed raw-report extract; MongoDB loader and queries | Muhammad Suhail / Yuan Chen |
@@ -101,6 +101,7 @@ Reviewer decisions -> MySQL -> Sqoop -> warehouse (closed loop)
 | 9 | EMR | `pip3 install --user mrjob` then `python3 mr_reaction_count.py -r hadoop --output-dir hdfs:///user/hadoop/mr_reactions 's3://isom671-faers-suhail/bronze/faers/year=2025/quarter=*/*.jsonl.gz'` | MapReduce (mrjob on Hadoop) count of reports per reaction term in 2025; time it and save the seconds in `mr_seconds.txt` |
 | 10 | EMR | `spark-submit spark_reaction_count.py` | the same count in Spark SQL, compared term by term with the MapReduce output |
 | 11 | EMR | `bash start_airflow.sh`, then trigger `faers_pipeline` in the Airflow UI | runs steps 3 to 6 and 8 as one Airflow DAG (see "Orchestration with Airflow" below) |
+| 12 | EMR | `spark-submit streaming_monitor.py`, with `drop_files.sh` in a second terminal, then `spark-submit streaming_check.py` | Structured Streaming demo on new files (see "Structured Streaming demo" below) |
 
 Before step 3 on a new cluster: `sudo mkdir -p /mnt/tmp/faers && sudo chown hadoop /mnt/tmp/faers`
 
@@ -113,6 +114,9 @@ s3://isom671-faers-suhail/
   silver_full/   report, report_drug, report_reaction, report_drug_scope   (2016-2025)
   mongo_staging/faers_raw_scope/        raw in-scope reports (2024-2025)
   mongo_staging/faers_raw_scope_slim/   same reports, openFDA code lists removed
+  streaming/landing/     files for the streaming demo (copies of 2025 Q4 bronze files)
+  streaming/checkpoint/  offsets and state of the streaming query (checkpoint_alerts/ for the alert query)
+  streaming/death_alerts/  death-alert review queue written by the stream (Parquet)
   config/scope_drugs.csv
   logs/
 ```
@@ -210,6 +214,44 @@ Settings we needed on EMR (all in `start_airflow.sh`):
 | `AIRFLOW__API__PORT=8085` and `AIRFLOW__CORE__EXECUTION_API_SERVER_URL=http://localhost:8085/execution/` | EMR already uses port 8080. Airflow 3 tasks report back to the Airflow server over HTTP, so they must be told the new port, or they stay queued. |
 | `AIRFLOW__API_AUTH__JWT_ISSUER=airflow` | the web page failed with "Issuer (iss) must be a string" with the PyJWT version that pip installed |
 | `AIRFLOW__EXECUTION_API__JWT_EXPIRATION_TIME=7200` and `AIRFLOW__SCHEDULER__TASK_INSTANCE_HEARTBEAT_TIMEOUT=1800` | `build_silver` runs about 16 minutes. With the default 10-minute task token, Airflow decided the task had died and started a retry while the first Spark job was still running, so two copies competed for the cluster. |
+
+### Structured Streaming demo (`02_spark/streaming_*.py`)
+
+To show how new FAERS files could be processed as they arrive, `streaming_monitor.py` runs a Spark Structured Streaming query on a landing folder (`s3://isom671-faers-suhail/streaming/landing/`). `drop_files.sh` copies real 2025 Q4 bronze files into that folder, one per minute. The stream:
+
+- reads one new file per micro-batch (`maxFilesPerTrigger` = 1, trigger every 20 seconds), with an explicit schema;
+- finds the study drugs listed as suspect on each report (the same name search as `scope_extract.py`, one check per drug, so a report counts once per drug), joins the static drug list and keeps running totals per drug: suspect reports, serious reports and deaths (`outputMode("complete")`);
+- prints the table after every batch and saves it to `logs/streaming_counts/` (`foreachBatch`), and keeps its offsets and state in a checkpoint folder on S3;
+- runs a second query on the same stream, a death-alert review queue: every new report where a Pfizer study drug is a suspect and the patient died is appended to `streaming/death_alerts/` (Parquet file sink, `outputMode("append")`, its own checkpoint), with the report id, receive date, drug, reactions and source file.
+
+How to run (on the primary node, from the folder with the scripts):
+
+```
+aws s3 rm --recursive s3://isom671-faers-suhail/streaming/ --only-show-errors   # start clean
+bash drop_files.sh 1 2                                                         # first two files
+spark-submit streaming_monitor.py 2> streaming_spark.log | tee streaming.log
+bash drop_files.sh 3 5                       # in a second terminal, while the stream runs
+spark-submit streaming_check.py 2> /dev/null | tee streaming_check.log      # after stopping the stream (Ctrl+C)
+```
+
+Run on 4 December 2026 (EMR 7.14, 1 primary + 2 core m5.xlarge), files 1 to 6 of the 29 files of 2025 Q4, 12,000 reports each:
+
+| Batch | Files read so far | Eliquis | Xeljanz | Rinvoq | Ibrance |
+|---|---|---|---|---|---|
+| 0 | 1 | 205 | 130 | 68 | 68 |
+| 1 | 2 | 262 | 251 | 139 | 142 |
+| 2 | 3 | 337 | 388 | 228 | 215 |
+| 3 | 4 | 415 | 517 | 309 | 284 |
+| 4 | 5 | 495 | 650 | 399 | 343 |
+| 5 (after a restart) | 6 | 825 | 727 | 459 | 450 |
+| Batch recount of the same 6 files | 6 | 825 | 727 | 459 | 450 |
+
+(suspect reports per drug; the full tables for all 15 drugs are in the logs). Each file was counted before the next one arrived a minute later. We ran the demo twice from a clean start, the second time with the alert query added, and got the same numbers both times.
+
+- Restart: the stream was stopped after batch 4 and file 6 was added. When it started again it continued with batch 5 and the totals carried on from batch 4, because the checkpoint records which files were already read.
+- Check: `streaming_check.py` counts the same 6 files (72,000 reports) again as a normal batch job. Suspect, serious and death counts are the same for all 15 drugs (0 differences).
+- Death alerts: 335 alerts in the queue (Xeljanz 176, Eliquis 126, Ibrance 29, Xtandi 3, Paxlovid 1), the same 335 that the batch job finds, with 0 duplicates after the restart and 0 missing.
+- Logs: `logs/streaming.log`, `logs/streaming_restart.log`, `logs/streaming_check.log`.
 
 ### Validation
 
