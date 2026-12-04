@@ -37,7 +37,7 @@ S3 silver_full: Parquet report / report_drug / report_reaction   (1.3 GiB, ~107.
         |
         +--> 02_spark/scope_extract.py --> report_drug_scope (15 drugs)
         |         |
-        |         +--> mongo_staging --> 05_mongodb/mongo_slim.py --> MongoDB (raw reports)
+        |         +--> mongo_staging/faers_raw_scope --> 05_mongodb/load_mongo.py --> MongoDB (139,061 raw reports)
         |
         v
 Star-schema warehouse + PRR/ROR signals          [Yuewen Wei]
@@ -55,10 +55,11 @@ Reviewer decisions -> MySQL -> Sqoop -> warehouse (closed loop)
 | `01_ingest/` | manifest check, pilot run, bronze download | Muhammad Suhail |
 | `02_spark/` | bronze reconciliation, silver tables, drug scope tagging, Spark SQL tables and benchmark, MapReduce vs Spark | Muhammad Suhail |
 | `03_warehouse/` | star schema, gold marts, PRR/ROR signals, analytics queries and results | Yuewen Wei |
-| `04_mysql/` | *operational schema, review workflow (to be added)* | Yuan Chen |
-| `05_mongodb/` | slimmed raw-report extract; *loader (to be added)* | Muhammad Suhail / Yuan Chen |
+| `04_mysql/` | operational schema, mart loader (Spark JDBC), review workflow | Yuan Chen |
+| `05_mongodb/` | slimmed raw-report extract; MongoDB loader and queries | Muhammad Suhail / Yuan Chen |
 | `06_rag/` | *label chunking, ChromaDB, evaluation (to be added)* | Zhu Zijing |
 | `07_app/` | *Streamlit app (to be added)* | Zhu Zijing |
+| `08_orchestration/` | Airflow DAG that runs the data-engineering steps in order, the script that starts Airflow on EMR, and the Sqoop write-back script | Muhammad Suhail / Yuan Chen |
 | `config/` | `scope_drugs.csv` (shared drug list) | team |
 | `data/sample/` | 500-report FAERS sample for local testing | Muhammad Suhail |
 | `logs/` | run logs and count files used in the report | Muhammad Suhail |
@@ -95,10 +96,11 @@ Reviewer decisions -> MySQL -> Sqoop -> warehouse (closed loop)
 | 4 | EMR | `spark-submit bronze_check.py` | compares report counts per quarter in bronze with the manifest |
 | 5 | EMR | `spark-submit silver_flatten.py` | builds the three silver Parquet tables and flags the latest report version |
 | 6 | EMR | `aws s3 cp scope_drugs.csv s3://isom671-faers-suhail/config/scope_drugs.csv` then `spark-submit scope_extract.py` | tags the 15 study drugs (`report_drug_scope`) and counts reports per drug |
-| 7 | EMR | `python3 mongo_slim.py` | makes the smaller MongoDB extract (keeps the drug names, drops the openFDA code lists) |
+| 7 | EMR | `python3 mongo_slim.py` | makes a smaller copy of the MongoDB extract (keeps the drug names, drops the openFDA code lists); MongoDB was loaded from the full extract, `faers_raw_scope/` |
 | 8 | EMR | `spark-submit tables_benchmark.py` | registers the silver_full tables as `faers.report`, `faers.report_drug`, ... in Spark SQL and times the same query on bronze JSON and silver Parquet (run it again on each new cluster, since the table definitions live in the cluster's metastore) |
 | 9 | EMR | `pip3 install --user mrjob` then `python3 mr_reaction_count.py -r hadoop --output-dir hdfs:///user/hadoop/mr_reactions 's3://isom671-faers-suhail/bronze/faers/year=2025/quarter=*/*.jsonl.gz'` | MapReduce (mrjob on Hadoop) count of reports per reaction term in 2025; time it and save the seconds in `mr_seconds.txt` |
 | 10 | EMR | `spark-submit spark_reaction_count.py` | the same count in Spark SQL, compared term by term with the MapReduce output |
+| 11 | EMR | `bash start_airflow.sh`, then trigger `faers_pipeline` in the Airflow UI | runs steps 3 to 6 and 8 as one Airflow DAG (see "Orchestration with Airflow" below) |
 
 Before step 3 on a new cluster: `sudo mkdir -p /mnt/tmp/faers && sudo chown hadoop /mnt/tmp/faers`
 
@@ -135,18 +137,21 @@ All tables are partitioned by `year` and `quarter` (the openFDA file quarter). F
 | Silver 2024-2025 (`silver/`) | 280.5 MiB | 2.73M reports, 11.57M drug rows, 8.61M reaction rows | 4.7 min |
 | Silver 2016-2025 (`silver_full/`) | 1.30 GiB | 13.84M reports, 53.16M drug rows, 40.64M reaction rows | 15.9 min |
 | Drug scope (`silver_full/report_drug_scope`) | 0.01 GiB | 1,318,702 rows | 1.6 min |
-| MongoDB extract | 7.6 GB -> 1.7 GB of JSON (1.96 -> 0.16 GiB gzipped) | 139,061 reports | 2.1 min |
+| MongoDB extract (`faers_raw_scope/`, loaded into MongoDB) | 7.6 GB of JSON (1.96 GiB gzipped) | 139,061 reports | - |
+| Slim copy (`faers_raw_scope_slim/`) | 1.7 GB of JSON (0.16 GiB gzipped) | 139,061 reports | 2.1 min |
 
 ### Query speed (Spark SQL tables)
 
-Same question (reports and deaths per year) on the raw JSON and on the silver Parquet, run with `tables_benchmark.py` on one EMR cluster:
+Same question (reports and deaths per year) on the raw JSON and on the silver Parquet, run with `tables_benchmark.py` twice, on two different clusters:
 
 | Query | Bronze JSON (68 GiB) | Silver Parquet | Speed-up | Same answer |
 |---|---|---|---|---|
-| All 10 years | 384.2 s | 2.9 s | 133.5x | yes |
-| One quarter (2025 Q4) | 14.6 s | 0.7 s | 19.9x | yes |
+| All 10 years, run 1 | 384.2 s | 2.9 s | 133.5x | yes |
+| All 10 years, run 2 (Airflow) | 384.5 s | 2.5 s | 153.2x | yes |
+| One quarter (2025 Q4), run 1 | 14.6 s | 0.7 s | 19.9x | yes |
+| One quarter (2025 Q4), run 2 (Airflow) | 14.6 s | 0.7 s | 20.3x | yes |
 
-For the one-quarter query, the Spark plan shows `PartitionFilters: (year = 2025), (quarter = Q4)` and only the `year=2025/quarter=Q4` folder is read (`logs/benchmark/`).
+The JSON times are almost the same in both runs. The Parquet query takes only 2 to 3 seconds, so a few tenths of a second change the ratio, which is why we report it as about 130 to 150 times faster. For the one-quarter query, the Spark plan shows `PartitionFilters: (year = 2025), (quarter = Q4)` and only the `year=2025/quarter=Q4` folder is read (`logs/benchmark/`, `logs/airflow_step6.log`).
 
 ### MapReduce vs Spark
 
@@ -158,6 +163,53 @@ Same count (reports per reaction term, all 1,386,644 reports of 2025) with mrjob
 | Spark SQL | 69 s | 16,515 | 4,359,951 |
 
 Both engines give the same count for every term (0 differences). Spark is about 7 times faster here: its JSON reader parses only the reaction field inside the JVM, while the Python mapper parses every full report, and MapReduce writes its intermediate data to disk. The combiner kept the MapReduce shuffle to 449,209 records (about 7 MB). Logs: `logs/mr.log`, `logs/spark_reaction.log`, `logs/mr_vs_spark/`.
+
+### Orchestration with Airflow (`08_orchestration/`)
+
+`faers_pipeline_dag.py` runs the pipeline as one Airflow DAG on the EMR primary node. Each task is a `BashOperator` that calls one of the scripts above:
+
+```
+check_inputs >> load_bronze >> check_bronze >> build_silver >> tag_study_drugs >> register_tables_and_benchmark
+```
+
+- Scheduled `@quarterly`, because openFDA adds new FAERS data once a quarter. `catchup=False`, 1 retry after 5 minutes.
+- `check_bronze` is a quality gate: `bronze_check.py` exits with an error if any quarter differs from the manifest, so nothing after it runs.
+- `load_bronze` only downloads files that are not in S3 yet, and stops early if bronze is already complete, so the DAG can be run again safely.
+
+How to run (Airflow 3, as in the course lab Hadoop IV):
+
+1. Copy the scripts, `faers_manifest.csv`, `scope_drugs.csv` and `faers_pipeline_dag.py` to `~/faers/` on the primary node, and install the loader packages (`pip3 install --user ijson requests pandas boto3`).
+2. On the primary node: `bash start_airflow.sh` (installs Airflow if needed, sets the settings below and starts `airflow standalone` in the background).
+3. On the laptop: `ssh -L 8086:localhost:8085 <primary node>`, then open http://localhost:8086, turn `faers_pipeline` on and click Trigger.
+
+To run one task on its own (for example after a cluster shutdown), without the web UI:
+
+```
+airflow db migrate
+airflow dags reserialize
+airflow tasks test faers_pipeline register_tables_and_benchmark 2026-12-04
+```
+
+Run on 4 December 2026 (Airflow 3.0.6, EMR 7.14, 1 primary + 2 core m5.xlarge):
+
+| Task | Result | Time |
+|---|---|---|
+| `check_inputs` | all scripts and input files present | 11 s |
+| `load_bronze` | 0 files to process, 1,173 already in S3 ("Bronze is already complete") | 5 s |
+| `check_bronze` | 13,836,635 reports in the manifest and in bronze, 0 quarters differ | 5 min 17 s |
+| `build_silver` | 13,836,635 / 53,163,651 / 40,635,804 rows, the same as the manual run | 16.2 min |
+| `tag_study_drugs` | 1,318,702 rows in `report_drug_scope`, the same as the manual run | 1.6 min (Spark job) |
+| `register_tables_and_benchmark` | 4 tables with 40 partitions each; 384.5 s on JSON vs 2.5 s on Parquet, same answer | 8.0 min |
+
+The first five tasks ran in one DAG run. The AWS@Emory schedule shut the cluster down during the sixth task, so it was run on its own on a new cluster with `airflow tasks test` (`logs/airflow_step6.log`).
+
+Settings we needed on EMR (all in `start_airflow.sh`):
+
+| Setting | Why |
+|---|---|
+| `AIRFLOW__API__PORT=8085` and `AIRFLOW__CORE__EXECUTION_API_SERVER_URL=http://localhost:8085/execution/` | EMR already uses port 8080. Airflow 3 tasks report back to the Airflow server over HTTP, so they must be told the new port, or they stay queued. |
+| `AIRFLOW__API_AUTH__JWT_ISSUER=airflow` | the web page failed with "Issuer (iss) must be a string" with the PyJWT version that pip installed |
+| `AIRFLOW__EXECUTION_API__JWT_EXPIRATION_TIME=7200` and `AIRFLOW__SCHEDULER__TASK_INSTANCE_HEARTBEAT_TIMEOUT=1800` | `build_silver` runs about 16 minutes. With the default 10-minute task token, Airflow decided the task had died and started a retry while the first Spark job was still running, so two copies competed for the cluster. |
 
 ### Validation
 
@@ -172,9 +224,10 @@ Both engines give the same count for every term (0 differences). Spark is about 
 - AWS@Emory did not allow m5.2xlarge, so the cluster uses m5.xlarge with 3 download workers.
 - File sizes vary about 70 times (3.5 MB to 227 MB) for the same 12,000 reports, so download times per file varied a lot.
 - EMR clusters were shut down about every 4 hours. Because the loader skips files already in S3, each restart continued where it stopped, and the reconciliation shows no reports were lost or duplicated.
-- The raw MongoDB extract was 7.6 GB. Removing the openFDA code lists (NDC, SPL, UNII, RxCUI) cut it to 1.7 GB without changing the report content.
+- The raw MongoDB extract was 7.6 GB. Removing the openFDA code lists (NDC, SPL, UNII, RxCUI) cut it to 1.7 GB without changing the report content. MongoDB was loaded from the full extract, so it keeps every field.
 - 44% of reports have no patient age.
 - Report counts are not rates of harm. Several drugs (Paxlovid, Lagevrio, Rinvoq, Nubeqa, Erleada) launched during the window, so their early quarters have no reports.
+- In Airflow, the 16-minute silver job outlived the default 10-minute task token, so Airflow started a second copy of the job while the first one was still running. Raising the token lifetime fixed it, and the next run built silver once, with the same counts as before.
 
 ---
 
@@ -291,9 +344,84 @@ On 2024-2025 only, the signal job scored 3,462,735 pairs in 2 min 26 s: about 5 
 - Outside the 15 study drugs, a product with several generic names keeps them joined (e.g. `METHOTREXATE|METHOTREXATE SODIUM`), so the same substance can appear under more than one name.
 - FAERS has no count of treated patients: PRR and ROR describe reporting patterns, not incidence or causation.
 
-## Operational database and MongoDB (Yuan Chen)
+## Operational databases: MySQL, MongoDB and Sqoop (Yuan Chen)
 
-*To be added: MySQL schema, review workflow, MongoDB loading and indexes, Sqoop step, how to run.*
+MySQL stores the normalized drug master and reviewer workflow in `pfizer_safety`. MongoDB stores nested FAERS reports for case drill-down. Spark JDBC loads the dashboard marts and prioritized signals from Part C, and Sqoop sends reviewer decisions back to S3.
+
+### MySQL setup and Spark JDBC
+
+1. On MySQL 8.4, execute `04_mysql/setup_local.sql` as a database administrator in Workbench (or `mysql -u root -p < 04_mysql/setup_local.sql` from a shell supporting input redirection). This creates the operational schema and seeds products and synthetic reviewers. Create a dedicated loader account; for the tested SSH-tunnel setup, run:
+
+   ```sql
+   CREATE USER 'pfizer_loader'@'localhost' IDENTIFIED BY RANDOM PASSWORD;
+   GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, DROP, ALTER, INDEX
+   ON pfizer_safety.* TO 'pfizer_loader'@'localhost';
+   ```
+
+   Save the generated password securely. For production, use the actual authorized source host and private network configuration rather than exposing MySQL publicly.
+2. On the Ubuntu EC2 processing host, use an IAM instance profile with read access to `s3://isom671-faers-gold-wes/gold/`. With Java 17 installed, run from the repository root:
+
+   ```bash
+   python3 -m venv ~/pfizer_env
+   source ~/pfizer_env/bin/activate
+   pip install boto3 pyspark==3.5.8 mysql-connector-python pymongo
+   mkdir -p ~/jdbc
+   curl -fL https://repo.maven.apache.org/maven2/com/mysql/mysql-connector-j/8.4.0/mysql-connector-j-8.4.0.jar -o ~/jdbc/mysql-connector-j-8.4.0.jar
+   ```
+
+   For local development, open a reverse SSH tunnel from the MySQL computer to the processing host: `ssh -N -o ExitOnForwardFailure=yes -R 127.0.0.1:13306:127.0.0.1:3306 -i <key.pem> ubuntu@<EC2-private-IP>`. Keep it open. For production, set `MYSQL_HOST`, `MYSQL_PORT` (normally 3306), `MYSQL_USER` and `MYSQL_JDBC_JAR` as needed; the loader uses `pfizer_safety` and prompts for the password if `MYSQL_PASSWORD` is unset.
+
+   ```bash
+   set -o pipefail
+   python -u 04_mysql/load_marts.py 2>&1 | tee load_marts_fast.log
+   ```
+
+   Use the optimized loader with `rewriteBatchedStatements=true` in the JDBC URL. It validates staging counts, publishes the three marts and upserts operational signals without replacing reviewer records. Run `04_mysql/seed_cases.sql` after loading and `04_mysql/verify_setup.sql` to check the initial schema/seed data. For a fresh development database only, `04_mysql/test_review_workflow.sql` creates one clearly synthetic decision for the Sqoop demonstration; do not run repeatedly or use it to overwrite live case states.
+
+### MongoDB setup and import
+
+On the EC2 host, use MongoDB 8.0 (the tested installation required a patch upgrade for kernel compatibility). Keep it bound to localhost for development. Create an admin account, then an application account `pfizer_app` with `readWrite` on `pfizer_safety`, and enable authorization in `/etc/mongod.conf`. Create `faers_reports`, `drug_labels` and `rag_audit_log` in that database. For production, use private networking, authenticated access and appropriate network restrictions. The EC2 role needs S3 read access to `s3://isom671-faers-suhail/mongo_staging/faers_raw_scope/`.
+
+```bash
+source ~/pfizer_env/bin/activate
+set -o pipefail
+python -u 05_mongodb/load_mongo.py | tee mongo_import.log
+mongosh -u pfizer_app --authenticationDatabase pfizer_safety --file 05_mongodb/mongo_queries.js --password | tee mongo_queries.log
+```
+
+The Python loader prompts for the MongoDB password if `MONGO_PASSWORD` is unset. It streams gzip JSON Lines, preserves nested drug/reaction arrays and uses report IDs as `_id` for upserts. Default expected count: 139061. `MONGO_HOST`, `MONGO_PORT`, `MONGO_USER`, `FAERS_BUCKET`, `FAERS_PREFIX` and `FAERS_EXPECTED_COUNT` are configurable. The query script creates lookup indexes and runs report-level aggregations. Label and audit collections are created but their content/integration is not yet verified; coordinate with Part D.
+
+### Sqoop write-back
+
+On an EMR 6.15.0 primary node with Hadoop and Sqoop 1.4.7, install Connector/J 8.4.0 into `/usr/lib/sqoop/lib/` (same Maven URL above). For local MySQL, establish the same reverse tunnel to the primary node using the `hadoop` SSH user; for production use the private MySQL endpoint and appropriate credentials. Run interactively, without piping Sqoop output, so `-P` can prompt for the password:
+
+```bash
+bash 08_orchestration/sqoop_review_decisions.sh
+```
+
+The script defaults to local MapReduce mode and uses one mapper so the loopback tunnel is reachable. Set `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_DATABASE`, and `S3_DEST` as needed. The EMR role must have write access to the destination. The tested manual Sqoop command extracted one synthetic decision and the S3 upload was verified; the packaged wrapper should be tested when deployed. The export is a headerless TSV with columns `decision_id`, `case_id`, `reviewer_id`, `decision`, `comments`, `decision_at`. The default export overwrites the existing S3 object on rerun.
+
+Output: `s3://aws-logs-994185520578-us-east-1/pfizer/review_decisions/review_decisions.tsv` (Part C's cross-account read access still needs confirmation).
+
+### Measured development results
+
+| Metric | Result | Evidence |
+|---|---:|---|
+| Operational tables / total after marts | 11 / 14 | schema and Sqoop list-tables |
+| Products / reviewers | 15 / 6 | seed count query |
+| `mart_competitor` | 201,965 | load_marts_fast.log |
+| `mart_current_signals` | 11,044 | load_marts_fast.log |
+| `mart_kpi_quarter` | 516 | load_marts_fast.log |
+| Prioritized operational `signal` | 139 | load_marts_fast.log |
+| Total loaded rows across four targets | 213,664 | load_marts_fast.log |
+| Optimized JDBC elapsed time | 78.10 s | load_marts_fast.log |
+| MongoDB source and destination reports | 139,061 / 139,061 | mongo_import.log |
+| MongoDB import elapsed time | 322.43 s | mongo_import.log |
+| MongoDB logical / allocated data size | 8.61 / 4.08 GiB | mongo_queries.log |
+| Seeded review cases / synthetic decision | 20 / 1 | Workbench results |
+| Sqoop retrieved / S3 object size | 1 / 100 bytes | Sqoop result and S3 listing |
+
+The marts are based on Part C's 2016–2025 warehouse, while the tested MongoDB import uses the original 2024–2025 scoped extract. The operational signal table contains the prioritized subset (2025 Q4), not all warehouse signals. FAERS reporting counts do not establish incidence or causation. Production deployment and FDA label/RAG integration remain to be verified with Part D. AI helped draft and troubleshoot code; the owner executed it and verified counts, joins, logs and the exported record.
 
 ## RAG label checker and Streamlit app (Zhu Zijing)
 
