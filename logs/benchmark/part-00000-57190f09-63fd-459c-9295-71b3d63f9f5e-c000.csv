@@ -1,0 +1,14 @@
+metric,item,value
+size_gib,bronze (2016-2025),68.026
+size_gib,silver_full/report,0.332
+size_gib,silver_full/report_drug,0.761
+size_gib,silver_full/report_reaction,0.212
+size_gib,silver_full/report_drug_scope,0.013
+size_gib,mongo_staging raw (2024-2025),1.965
+size_gib,mongo_staging slim (2024-2025),0.163
+query_seconds,"bronze JSON, all 10 years",384.2
+query_seconds,"silver Parquet, all 10 years",2.9
+same_answer,all 10 years,1.0
+query_seconds,"bronze JSON, one quarter (2025 Q4)",14.6
+query_seconds,"silver Parquet, one quarter (2025 Q4)",0.7
+same_answer,one quarter (2025 Q4),1.0
