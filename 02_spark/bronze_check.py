@@ -41,3 +41,7 @@ print("[INFO] Manifest reports: %d | bronze reports: %d | quarters that differ: 
 (check.coalesce(1).write.mode("overwrite").option("header", True)
       .csv(BASE + "/logs/bronze_check"))
 spark.stop()
+
+# stop the Airflow run (non-zero exit) if any quarter does not match the manifest
+if totals["quarters_off"] > 0:
+    raise SystemExit("[ERROR] bronze does not match the manifest in %d quarters" % totals["quarters_off"])
