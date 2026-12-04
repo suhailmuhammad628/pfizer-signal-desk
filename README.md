@@ -54,7 +54,7 @@ Reviewer decisions -> MySQL -> Sqoop -> warehouse (closed loop)
 |---|---|---|
 | `01_ingest/` | manifest check, pilot run, bronze download | Muhammad Suhail |
 | `02_spark/` | bronze reconciliation, silver tables, drug scope tagging | Muhammad Suhail |
-| `03_warehouse/` | *star schema, gold marts, PRR/ROR (to be added)* | Yuewen Wei |
+| `03_warehouse/` | star schema, gold marts, PRR/ROR signals, analytics queries and results | Yuewen Wei |
 | `04_mysql/` | *operational schema, review workflow (to be added)* | Yuan Chen |
 | `05_mongodb/` | slimmed raw-report extract; *loader (to be added)* | Muhammad Suhail / Yuan Chen |
 | `06_rag/` | *label chunking, ChromaDB, evaluation (to be added)* | Zhu Zijing |
@@ -155,7 +155,116 @@ All tables are partitioned by `year` and `quarter` (the openFDA file quarter). F
 
 ## Warehouse and signal detection (Yuewen Wei)
 
-*To be added: star schema design, gold marts, PRR / ROR / chi-square method and thresholds, how to run.*
+Scores every drug-reaction pair per quarter, builds the star schema on S3, registers it as
+Spark SQL external tables, and runs the decision queries behind the report's insight numbers.
+Code is in `03_warehouse/`; saved query outputs are in `03_warehouse/results/`.
+
+### Method
+
+- **Population:** latest case version only; suspect drugs only (`drug_role = 1`); a drug or
+  reaction listed twice on one report counts once; blank reaction terms are dropped.
+- **Drug names:** the 15 study drugs use the upper-case ingredient from `report_drug_scope`
+  (e.g. `APIXABAN`, `NIRMATRELVIR/RITONAVIR`); all other drugs use the generic name, or the
+  product name when the generic name is missing.
+- **Quarter:** the openFDA file quarter (the silver `year` / `quarter` partitions).
+- **2x2 table** per drug x reaction x quarter: a = reports with the drug and the reaction,
+  b = drug without the reaction, c = reaction without the drug, d = neither, n = a+b+c+d.
+- **Metrics:** PRR = (a/(a+b)) / (c/(c+d)); ROR = ad/bc with 95% CI
+  exp(ln ROR ± 1.96·sqrt(1/a + 1/b + 1/c + 1/d)); chi-square with Yates correction.
+- **Signal flag (Evans):** a ≥ 3, PRR ≥ 2 and chi-square ≥ 4. It is a screening flag, not a finding.
+- **Top signals for the label checker:** latest quarter (2025 Q4), flagged, a ≥ 5, with
+  non-medical terms (e.g. product issues, medication errors) and the drug's own indication
+  (e.g. COVID-19 for Paxlovid) removed; ranked within each drug by a, then by the ROR lower
+  bound; top 10 per drug.
+
+### Star schema
+
+| Table | Grain | Notes |
+|---|---|---|
+| `fact_report_reaction` | report x suspect drug x reaction | factless fact (the measure is the row count); partitioned by year / quarter |
+| `signal_quarter` | drug x reaction x quarter | a, b, c, d, n, PRR, ROR + 95% CI, chi-square, `is_signal`; partitioned by year / quarter |
+| `dim_date` | day | receipt date, year, quarter, month |
+| `dim_drug` | drug | brand, class, `is_pfizer`, `in_scope` |
+| `dim_reaction` | MedDRA preferred term | |
+| `dim_patient` | age group x sex | age above 120 treated as unknown |
+| `dim_reporter` | reporter type | `is_health_professional` |
+| `dim_seriousness` | combination of the 7 seriousness flags | `most_severe` outcome |
+
+A review fact table will be added once the reviewer decisions are exported from MySQL with Sqoop.
+
+### Environment
+
+- Local tests: Python 3.11, PySpark 3.5, OpenJDK 17
+  (`conda create -n pfizer python=3.11 pyspark=3.5 openjdk=17 -c conda-forge`).
+- AWS EMR 7.14.0 (Spark 3.5), 1 primary + 2 core nodes, m5.xlarge. The cluster has only a
+  private IP, so connect over the Emory VPN.
+- Input: `s3://isom671-faers-suhail/silver_full/`. Output: `s3://isom671-faers-gold-wes/gold/`
+  (team members have read access through a bucket policy).
+- The scripts hold local paths (`data/silver_local`, `data/gold_local`); step 3 switches them to S3.
+
+### Steps
+
+Replace `<key>.pem` and `<primary-private-ip>` with your own key file and the primary node's private IP.
+
+| # | Where | Command | What it does |
+|---|---|---|---|
+| 1 | laptop | `cd 03_warehouse && python test_signal_math.py` | checks the signal SQL against hand-computed 2x2 tables (18 checks, 5 deliberate traps) |
+| 2 | laptop | `scp -i <key>.pem 03_warehouse/*.py 03_warehouse/*.sql hadoop@<primary-private-ip>:~/pfizer/` | copies the code to the cluster (create the folder first with `ssh ... "mkdir -p ~/pfizer"`) |
+| 3 | EMR | see the `sed` command below | points the three jobs at the S3 input and output |
+| 4 | EMR | `spark-submit gold_signals.py` | builds `gold/signal_quarter` and prints its checks |
+| 5 | EMR | `spark-submit build_marts.py` | builds the three marts for MySQL and `top_signals` (+ one CSV) for the label checker |
+| 6 | EMR | `spark-submit build_dims_facts.py` | builds the 6 dimensions and the fact table, and cross-checks the fact against `signal_quarter` |
+| 7 | EMR | `spark-sql -S -f ddl_star_schema.sql` | registers the 8 tables in database `pfizer_dw` and prints their row counts |
+| 8 | EMR | `spark-submit run_analytics.py > results/analytics_output.txt 2> results/analytics_spark.log` | runs the 10 queries in `analytics_queries.sql` and saves each result as `results/Qn.csv` |
+
+Step 3:
+
+    cd ~/pfizer
+    sed -i 's#data/silver_local#s3://isom671-faers-suhail/silver_full#; s#data/gold_local#s3://isom671-faers-gold-wes/gold#' gold_signals.py build_marts.py build_dims_facts.py
+
+Steps 4 to 6 must run in this order. To keep them running if the SSH session drops:
+
+    setsid nohup bash -c "spark-submit gold_signals.py > gold_log.txt 2>&1; spark-submit build_marts.py > marts_log.txt 2>&1; spark-submit build_dims_facts.py > dims_log.txt 2>&1" < /dev/null > /dev/null 2>&1 &
+
+Step 7 is needed again on every new cluster, because the Hive metastore is lost when EMR shuts down (the data on S3 stays).
+
+### Gold layout
+
+    s3://isom671-faers-gold-wes/gold/
+      signal_quarter/          year=YYYY/quarter=Qn/
+      fact_report_reaction/    year=YYYY/quarter=Qn/
+      dim_date/  dim_drug/  dim_reaction/  dim_patient/  dim_reporter/  dim_seriousness/
+      mart_current_signals/  mart_kpi_quarter/  mart_competitor/
+      top_signals/  top_signals_csv/
+
+### Results (2016-2025)
+
+| Output | Rows | Run time |
+|---|---|---|
+| `signal_quarter` | 14,187,784 drug-reaction-quarter pairs; 2,930,322 (20.7%) meet the Evans screen | 4 min 14 s |
+| `mart_current_signals` / `mart_kpi_quarter` / `mart_competitor` | 11,044 / 516 / 201,965 | 1 min 10 s (with `top_signals`) |
+| `top_signals` | 139 (14 drugs; Lagevrio has no qualifying signal in 2025 Q4) | |
+| `fact_report_reaction` + 6 dimensions | 85,775,392 fact rows | 4 min 5 s |
+| Storage | silver_full 1.3 GiB, gold 1.4 GiB | |
+
+On 2024-2025 only, the signal job scored 3,462,735 pairs in 2 min 26 s: about 5 times the data took about 1.7 times as long.
+
+### Validation
+
+- Unit test: 18/18 checks pass, locally and on EMR. The traps cover an old case version, a concomitant drug, a drug listed twice, a brand-only drug name and a blank reaction term.
+- Every `signal_quarter` row has a + b + c + d = n and no negative cell.
+- Counting `fact_report_reaction` rows per drug x reaction x quarter gives the same a as `signal_quarter` for all 14.2M pairs (0 mismatches).
+- The study-drug matching misses nothing: a broad search for rivaroxaban in names, generic names and active substances finds the same 7,852 rows as `report_drug_scope`.
+- Known safety profile recovered: apixaban + GI haemorrhage is flagged in all 40 quarters; Ibrance's top signal is white blood cell count decreased, Paxlovid's is dysgeusia.
+- `EXPLAIN` on `signal_quarter WHERE year = 2025 AND quarter = 'Q2'` reads 1 of 40 partitions and 4 of 16 columns (`results/explain_partition_pruning.txt`).
+
+### Challenges
+
+- The Evans flag fires for 20.7% of pairs, and the share rose from 13.8% (2016) to 26.4% (2025), so the flag only screens; reviewers work from the ranked top-signal list.
+- Ranking by the ROR lower bound put rare terms from a few multi-reaction reports first (e.g. brachydactyly for apixaban, 9 reports, PRR 1,363), so the list ranks by report count.
+- The cross-check between the fact table and `signal_quarter` found one pair that differed, caused by a blank reaction term; blank terms are now dropped in both.
+- Outside the 15 study drugs, a product with several generic names keeps them joined (e.g. `METHOTREXATE|METHOTREXATE SODIUM`), so the same substance can appear under more than one name.
+- FAERS has no count of treated patients: PRR and ROR describe reporting patterns, not incidence or causation.
 
 ## Operational database and MongoDB (Yuan Chen)
 
