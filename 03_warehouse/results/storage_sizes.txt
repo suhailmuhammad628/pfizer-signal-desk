@@ -1,0 +1,9 @@
+== s3://isom671-faers-suhail/bronze/
+Total Objects: 1173
+   Total Size: 68.0 GiB
+== s3://isom671-faers-suhail/silver_full/
+Total Objects: 164
+   Total Size: 1.3 GiB
+== s3://isom671-faers-gold-wes/gold/
+Total Objects: 3490
+   Total Size: 1.4 GiB

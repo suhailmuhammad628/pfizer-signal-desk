@@ -1,0 +1,16 @@
+drug,brand,rank,reaction,a,prr,ror_lower
+APIXABAN,Eliquis,1,Fall,86,2.47,2.04
+APIXABAN,Eliquis,2,Pulmonary embolism,71,10.28,8.29
+APIXABAN,Eliquis,3,Haemorrhage,69,6.3,5.07
+ENZALUTAMIDE,Xtandi,1,Fatigue,56,3.79,3.2
+ENZALUTAMIDE,Xtandi,2,Hot flush,35,29.67,22.8
+ENZALUTAMIDE,Xtandi,3,Anaemia,27,8.53,6.13
+NIRMATRELVIR/RITONAVIR,Paxlovid,1,Dysgeusia,40,62.83,50.49
+NIRMATRELVIR/RITONAVIR,Paxlovid,2,Drug interaction,14,11.82,7.17
+NIRMATRELVIR/RITONAVIR,Paxlovid,3,Abdominal discomfort,11,3.5,1.96
+PALBOCICLIB,Ibrance,1,Fatigue,208,3.76,3.62
+PALBOCICLIB,Ibrance,2,White blood cell count decreased,178,25.82,24.73
+PALBOCICLIB,Ibrance,3,Neutropenia,112,10.73,9.45
+TOFACITINIB,Xeljanz,1,Pain,421,7.79,8.37
+TOFACITINIB,Xeljanz,2,Arthralgia,294,5.48,5.42
+TOFACITINIB,Xeljanz,3,Fatigue,265,3.15,3.02
