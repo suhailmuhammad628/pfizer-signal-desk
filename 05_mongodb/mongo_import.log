@@ -1,0 +1,24 @@
+Documents before import: 0
+[INFO] File 1/8: mongo_staging/faers_raw_scope/part-00000-cfe4c8cc-d20b-4dde-9d9c-5b5eacabd5d9-c000.txt.gz
+[INFO] File records: 14,514; total processed: 14,514
+[INFO] File 2/8: mongo_staging/faers_raw_scope/part-00001-cfe4c8cc-d20b-4dde-9d9c-5b5eacabd5d9-c000.txt.gz
+[INFO] File records: 17,982; total processed: 32,496
+[INFO] File 3/8: mongo_staging/faers_raw_scope/part-00002-cfe4c8cc-d20b-4dde-9d9c-5b5eacabd5d9-c000.txt.gz
+[INFO] File records: 19,253; total processed: 51,749
+[INFO] File 4/8: mongo_staging/faers_raw_scope/part-00003-cfe4c8cc-d20b-4dde-9d9c-5b5eacabd5d9-c000.txt.gz
+[INFO] File records: 20,924; total processed: 72,673
+[INFO] File 5/8: mongo_staging/faers_raw_scope/part-00004-cfe4c8cc-d20b-4dde-9d9c-5b5eacabd5d9-c000.txt.gz
+[INFO] File records: 20,399; total processed: 93,072
+[INFO] File 6/8: mongo_staging/faers_raw_scope/part-00005-cfe4c8cc-d20b-4dde-9d9c-5b5eacabd5d9-c000.txt.gz
+[INFO] File records: 13,190; total processed: 106,262
+[INFO] File 7/8: mongo_staging/faers_raw_scope/part-00006-cfe4c8cc-d20b-4dde-9d9c-5b5eacabd5d9-c000.txt.gz
+[INFO] File records: 16,631; total processed: 122,893
+[INFO] File 8/8: mongo_staging/faers_raw_scope/part-00007-cfe4c8cc-d20b-4dde-9d9c-5b5eacabd5d9-c000.txt.gz
+[INFO] File records: 16,168; total processed: 139,061
+Files processed: 8
+Source records: 139061
+Distinct source report IDs: 139061
+MongoDB document count: 139061
+Expected report count: 139061
+Elapsed seconds: 322.43
+[INFO] Import counts match.

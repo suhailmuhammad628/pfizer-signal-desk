@@ -1,0 +1,19 @@
+26/12/04 03:37:48 WARN NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
+Setting default log level to "WARN".
+To adjust logging level use sc.setLogLevel(newLevel). For SparkR, use setLogLevel(newLevel).
+[INFO] gold/mart_competitor/: 25 files downloaded
+[INFO] gold/mart_current_signals/: 2 files downloaded
+[INFO] gold/mart_kpi_quarter/: 1 files downloaded
+[INFO] gold/top_signals/: 1 files downloaded
+[Stage 0:>                                                          (0 + 1) / 1]                                                                                [Stage 1:>                                                          (0 + 1) / 1][Stage 3:============================================>              (6 + 2) / 8]                                                                                [INFO] gold/signal_quarter/year=2025/quarter=Q4/: 1 files downloaded
+[Stage 17:=============================>                            (1 + 1) / 2]                                                                                [Stage 27:>                                                         (0 + 1) / 1]                                                                                [Stage 37:>                                                         (0 + 1) / 1]                                                                                [INFO] Prioritized signal keys validated: 139
+[Stage 54:>                                                         (0 + 2) / 2][Stage 54:=============================>                            (1 + 1) / 2]                                                                                [Stage 55:>                                                         (0 + 1) / 1]                                                                                [INFO] mart_competitor_load_stage: source=201965, MySQL=201965
+[Stage 62:=============================>                            (1 + 1) / 2]                                                                                [Stage 63:>                                                         (0 + 1) / 1]                                                                                [INFO] mart_current_signals_load_stage: source=11044, MySQL=11044
+[Stage 70:>                                                         (0 + 1) / 1]                                                                                [Stage 71:>                                                         (0 + 1) / 1]                                                                                [INFO] mart_kpi_quarter_load_stage: source=516, MySQL=516
+[Stage 77:>                                                         (0 + 1) / 1]                                                                                [Stage 78:>                                                         (0 + 1) / 1]                                                                                [INFO] signal_load_stage: source=139, MySQL=139
+[INFO] Operational prioritized signals matched: 139
+[INFO] mart_competitor: 201965 rows live
+[INFO] mart_current_signals: 11044 rows live
+[INFO] mart_kpi_quarter: 516 rows live
+[INFO] Total operational signals: 139
+[INFO] Load completed in 78.10 seconds

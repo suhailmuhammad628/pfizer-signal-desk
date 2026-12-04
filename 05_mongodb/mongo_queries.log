@@ -1,0 +1,321 @@
+[INFO] Report count: 139061
+
+[INFO] FAERS indexes
+[
+  {
+    v: 2,
+    key: {
+      _id: 1
+    },
+    name: '_id_'
+  },
+  {
+    v: 2,
+    key: {
+      safetyreportid: 1
+    },
+    name: 'safetyreportid_1'
+  },
+  {
+    v: 2,
+    key: {
+      receiptdate: 1
+    },
+    name: 'receiptdate_1'
+  },
+  {
+    v: 2,
+    key: {
+      'patient.drug.medicinalproduct': 1
+    },
+    name: 'patient.drug.medicinalproduct_1'
+  },
+  {
+    v: 2,
+    key: {
+      'patient.reaction.reactionmeddrapt': 1
+    },
+    name: 'patient.reaction.reactionmeddrapt_1'
+  }
+]
+
+Q1. Reports by seriousness
+[
+  {
+    _id: 'Serious',
+    reports: 92202
+  },
+  {
+    _id: 'Non-serious',
+    reports: 46728
+  },
+  {
+    _id: 'Unknown',
+    reports: 131
+  }
+]
+
+Q2. Reports by receipt year and quarter
+[
+  {
+    _id: {
+      year: '2024',
+      quarter: 1
+    },
+    reports: 21121
+  },
+  {
+    _id: {
+      year: '2024',
+      quarter: 2
+    },
+    reports: 18612
+  },
+  {
+    _id: {
+      year: '2024',
+      quarter: 3
+    },
+    reports: 18771
+  },
+  {
+    _id: {
+      year: '2024',
+      quarter: 4
+    },
+    reports: 17556
+  },
+  {
+    _id: {
+      year: '2025',
+      quarter: 1
+    },
+    reports: 16615
+  },
+  {
+    _id: {
+      year: '2025',
+      quarter: 2
+    },
+    reports: 16456
+  },
+  {
+    _id: {
+      year: '2025',
+      quarter: 3
+    },
+    reports: 15258
+  },
+  {
+    _id: {
+      year: '2025',
+      quarter: 4
+    },
+    reports: 14672
+  }
+]
+
+Q3. Top 10 primary source countries
+[
+  {
+    _id: 'US',
+    reports: 90281
+  },
+  {
+    _id: 'CA',
+    reports: 11127
+  },
+  {
+    _id: 'JP',
+    reports: 5077
+  },
+  {
+    _id: 'EU',
+    reports: 4193
+  },
+  {
+    _id: 'DE',
+    reports: 3717
+  },
+  {
+    _id: 'GB',
+    reports: 3607
+  },
+  {
+    _id: 'FR',
+    reports: 3319
+  },
+  {
+    _id: 'CN',
+    reports: 1906
+  },
+  {
+    _id: 'IT',
+    reports: 1417
+  },
+  {
+    _id: 'AU',
+    reports: 1161
+  }
+]
+
+Q4. Top 10 reported reactions
+[
+  {
+    _id: 'Fatigue',
+    reports: 10433
+  },
+  {
+    _id: 'Off label use',
+    reports: 8740
+  },
+  {
+    _id: 'COVID-19',
+    reports: 7877
+  },
+  {
+    _id: 'Pain',
+    reports: 7788
+  },
+  {
+    _id: 'Diarrhoea',
+    reports: 7681
+  },
+  {
+    _id: 'Death',
+    reports: 7126
+  },
+  {
+    _id: 'Drug ineffective',
+    reports: 6961
+  },
+  {
+    _id: 'Nausea',
+    reports: 6586
+  },
+  {
+    _id: 'Arthralgia',
+    reports: 6367
+  },
+  {
+    _id: 'Headache',
+    reports: 5093
+  }
+]
+
+Q5. Top 15 reported suspect drug names
+[
+  {
+    _id: 'RINVOQ',
+    reports: 28170
+  },
+  {
+    _id: 'ELIQUIS',
+    reports: 19272
+  },
+  {
+    _id: 'IBRANCE',
+    reports: 11470
+  },
+  {
+    _id: 'PAXLOVID',
+    reports: 11158
+  },
+  {
+    _id: 'XELJANZ XR',
+    reports: 11154
+  },
+  {
+    _id: 'XELJANZ',
+    reports: 10428
+  },
+  {
+    _id: 'KISQALI',
+    reports: 6779
+  },
+  {
+    _id: 'APIXABAN',
+    reports: 5743
+  },
+  {
+    _id: 'METHOTREXATE',
+    reports: 4865
+  },
+  {
+    _id: 'PREDNISONE',
+    reports: 4706
+  },
+  {
+    _id: 'VERZENIO',
+    reports: 4511
+  },
+  {
+    _id: 'XARELTO',
+    reports: 4163
+  },
+  {
+    _id: 'RITUXIMAB',
+    reports: 4060
+  },
+  {
+    _id: 'SULFASALAZINE',
+    reports: 4006
+  },
+  {
+    _id: 'LETROZOLE',
+    reports: 3948
+  }
+]
+
+Q6. Top 10 reactions in reports with suspect apixaban/Eliquis
+[
+  {
+    _id: 'Death',
+    reports: 3070
+  },
+  {
+    _id: 'Off label use',
+    reports: 1723
+  },
+  {
+    _id: 'Hospitalisation',
+    reports: 974
+  },
+  {
+    _id: 'Treatment noncompliance',
+    reports: 872
+  },
+  {
+    _id: 'Cerebrovascular accident',
+    reports: 726
+  },
+  {
+    _id: 'Fall',
+    reports: 716
+  },
+  {
+    _id: 'Dyspnoea',
+    reports: 693
+  },
+  {
+    _id: 'Haemorrhage',
+    reports: 686
+  },
+  {
+    _id: 'Gastrointestinal haemorrhage',
+    reports: 664
+  },
+  {
+    _id: 'Atrial fibrillation',
+    reports: 634
+  }
+]
+
+[INFO] Collection storage metrics (bytes)
+{
+  count: 139061,
+  logicalBytes: Long('9249728418'),
+  allocatedBytes: Long('4384083968'),
+  indexBytes: 16011264
+}
+[INFO] Query run complete. FAERS reports do not establish incidence or causation.
