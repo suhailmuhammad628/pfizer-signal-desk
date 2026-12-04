@@ -1,0 +1,283 @@
+{
+  "scope_source": "s3://isom671-faers-suhail/config/scope_drugs.csv",
+  "scope_acquisition": "Values transcribed from the user-provided CloudShell screenshot; CSV newlines normalized.",
+  "scope_drug_count": 15,
+  "selected_label_count": 17,
+  "selection_policy": "Select matching branded product sets; retain separate Pradaxa and Ibrance dosage forms. Exclude duplicate repackager sets. Pin record IDs.",
+  "label_time_basis": "Fetched label snapshots, not historical labeling for each FAERS quarter.",
+  "drugs": [
+    {
+      "drug": "APIXABAN",
+      "ingredient": "apixaban",
+      "ingredient_terms": [
+        "APIXABAN"
+      ],
+      "match_term": "APIXABAN",
+      "scope_brand": "Eliquis",
+      "drug_class": "Anticoagulant (DOAC)",
+      "is_pfizer": 1,
+      "label_set_id": "e9481622-7cc6-418a-acb6-c5450daae9b0",
+      "label_id": "188961fc-00f8-4848-a611-c3c85764baf8",
+      "formulation": "tablets and labeled sprinkle presentations",
+      "document_type": "prescribing_information",
+      "selection_reason": "Explicit matching product label set, with formulations retained separately; record version pinned."
+    },
+    {
+      "drug": "RIVAROXABAN",
+      "ingredient": "rivaroxaban",
+      "ingredient_terms": [
+        "RIVAROXABAN"
+      ],
+      "match_term": "RIVAROXABAN",
+      "scope_brand": "Xarelto",
+      "drug_class": "Anticoagulant (DOAC)",
+      "is_pfizer": 0,
+      "label_set_id": "10db92f9-2300-4a80-836b-673e1ae91610",
+      "label_id": "5294926b-7812-41da-a0e8-56f492198450",
+      "formulation": "tablets and oral suspension",
+      "document_type": "prescribing_information",
+      "selection_reason": "Explicit matching product label set, with formulations retained separately; record version pinned."
+    },
+    {
+      "drug": "DABIGATRAN",
+      "ingredient": "dabigatran",
+      "ingredient_terms": [
+        "DABIGATRAN"
+      ],
+      "match_term": "DABIGATRAN",
+      "scope_brand": "Pradaxa",
+      "drug_class": "Anticoagulant (DOAC)",
+      "is_pfizer": 0,
+      "label_set_id": "ba74e3cd-b06f-4145-b284-5fd6b84ff3c9",
+      "label_id": "ecf1aa06-c610-4fdb-a380-2e716d7e63c2",
+      "formulation": "oral capsules",
+      "document_type": "prescribing_information",
+      "selection_reason": "Explicit matching product label set, with formulations retained separately; record version pinned."
+    },
+    {
+      "drug": "DABIGATRAN",
+      "ingredient": "dabigatran",
+      "ingredient_terms": [
+        "DABIGATRAN"
+      ],
+      "match_term": "DABIGATRAN",
+      "scope_brand": "Pradaxa",
+      "drug_class": "Anticoagulant (DOAC)",
+      "is_pfizer": 0,
+      "label_set_id": "9ac0a64a-8666-45f7-9d4f-40fd894f7e6d",
+      "label_id": "56b1a7c2-0afd-40c6-bda5-563e234a9f28",
+      "formulation": "oral pellets",
+      "document_type": "prescribing_information",
+      "selection_reason": "Explicit matching product label set, with formulations retained separately; record version pinned."
+    },
+    {
+      "drug": "EDOXABAN",
+      "ingredient": "edoxaban",
+      "ingredient_terms": [
+        "EDOXABAN"
+      ],
+      "match_term": "EDOXABAN",
+      "scope_brand": "Savaysa",
+      "drug_class": "Anticoagulant (DOAC)",
+      "is_pfizer": 0,
+      "label_set_id": "e77d3400-56ad-11e3-949a-0800200c9a66",
+      "label_id": "dc54247c-0158-4cae-b692-914717ab3a67",
+      "formulation": "oral tablets",
+      "document_type": "prescribing_information",
+      "selection_reason": "Explicit matching product label set, with formulations retained separately; record version pinned."
+    },
+    {
+      "drug": "PALBOCICLIB",
+      "ingredient": "palbociclib",
+      "ingredient_terms": [
+        "PALBOCICLIB"
+      ],
+      "match_term": "PALBOCICLIB",
+      "scope_brand": "Ibrance",
+      "drug_class": "CDK4/6 inhibitor",
+      "is_pfizer": 1,
+      "label_set_id": "fecbdd7d-b729-41b5-9872-231b8fe104ce",
+      "label_id": "0bf98e9e-7794-47ec-a88f-2fb726c7861a",
+      "formulation": "oral tablets",
+      "document_type": "prescribing_information",
+      "selection_reason": "Explicit matching product label set, with formulations retained separately; record version pinned."
+    },
+    {
+      "drug": "PALBOCICLIB",
+      "ingredient": "palbociclib",
+      "ingredient_terms": [
+        "PALBOCICLIB"
+      ],
+      "match_term": "PALBOCICLIB",
+      "scope_brand": "Ibrance",
+      "drug_class": "CDK4/6 inhibitor",
+      "is_pfizer": 1,
+      "label_set_id": "e0e6412f-50b4-4fd4-9364-62818d121a07",
+      "label_id": "7dcc9b87-0aa4-4a00-aced-96be3553e8ac",
+      "formulation": "oral capsules",
+      "document_type": "prescribing_information",
+      "selection_reason": "Explicit matching product label set, with formulations retained separately; record version pinned."
+    },
+    {
+      "drug": "RIBOCICLIB",
+      "ingredient": "ribociclib",
+      "ingredient_terms": [
+        "RIBOCICLIB"
+      ],
+      "match_term": "RIBOCICLIB",
+      "scope_brand": "Kisqali",
+      "drug_class": "CDK4/6 inhibitor",
+      "is_pfizer": 0,
+      "label_set_id": "aaeaef94-f3f5-4367-8ea2-b181d7be2da8",
+      "label_id": "9466e642-f230-43f3-b78e-5a432fa040ee",
+      "formulation": "oral tablets",
+      "document_type": "prescribing_information",
+      "selection_reason": "Explicit matching product label set, with formulations retained separately; record version pinned."
+    },
+    {
+      "drug": "ABEMACICLIB",
+      "ingredient": "abemaciclib",
+      "ingredient_terms": [
+        "ABEMACICLIB"
+      ],
+      "match_term": "ABEMACICLIB",
+      "scope_brand": "Verzenio",
+      "drug_class": "CDK4/6 inhibitor",
+      "is_pfizer": 0,
+      "label_set_id": "be4bc0de-0fdc-4d46-8d25-be43c79e6a06",
+      "label_id": "02db1b7f-c6fc-4f7c-96d3-8ab9b8b97068",
+      "formulation": "oral tablets",
+      "document_type": "prescribing_information",
+      "selection_reason": "Explicit matching product label set, with formulations retained separately; record version pinned."
+    },
+    {
+      "drug": "TOFACITINIB",
+      "ingredient": "tofacitinib",
+      "ingredient_terms": [
+        "TOFACITINIB"
+      ],
+      "match_term": "TOFACITINIB",
+      "scope_brand": "Xeljanz",
+      "drug_class": "JAK inhibitor",
+      "is_pfizer": 1,
+      "label_set_id": "cf74ba2f-afc5-4baa-8594-979c889a5831",
+      "label_id": "4357a51c-e574-4cc6-96ef-9b9ee02aea1d",
+      "formulation": "tablets, extended-release tablets and oral solution",
+      "document_type": "prescribing_information",
+      "selection_reason": "Explicit matching product label set, with formulations retained separately; record version pinned."
+    },
+    {
+      "drug": "UPADACITINIB",
+      "ingredient": "upadacitinib",
+      "ingredient_terms": [
+        "UPADACITINIB"
+      ],
+      "match_term": "UPADACITINIB",
+      "scope_brand": "Rinvoq",
+      "drug_class": "JAK inhibitor",
+      "is_pfizer": 0,
+      "label_set_id": "2966aec7-2ef0-923c-d8ff-fe1a957bf095",
+      "label_id": "e17266e5-c861-46bf-9756-6447566101be",
+      "formulation": "extended-release tablets and oral solution",
+      "document_type": "prescribing_information",
+      "selection_reason": "Explicit matching product label set, with formulations retained separately; record version pinned."
+    },
+    {
+      "drug": "BARICITINIB",
+      "ingredient": "baricitinib",
+      "ingredient_terms": [
+        "BARICITINIB"
+      ],
+      "match_term": "BARICITINIB",
+      "scope_brand": "Olumiant",
+      "drug_class": "JAK inhibitor",
+      "is_pfizer": 0,
+      "label_set_id": "866e9f35-9035-4581-a4b1-75a621ab55cf",
+      "label_id": "de2638c7-2667-4269-94ba-265076cce008",
+      "formulation": "oral tablets",
+      "document_type": "prescribing_information",
+      "selection_reason": "Explicit matching product label set, with formulations retained separately; record version pinned."
+    },
+    {
+      "drug": "ENZALUTAMIDE",
+      "ingredient": "enzalutamide",
+      "ingredient_terms": [
+        "ENZALUTAMIDE"
+      ],
+      "match_term": "ENZALUTAMIDE",
+      "scope_brand": "Xtandi",
+      "drug_class": "Androgen receptor inhibitor",
+      "is_pfizer": 1,
+      "label_set_id": "b129fdc9-1d8e-425c-a5a9-8a2ed36dfbdf",
+      "label_id": "1cc0ed2a-2c33-4027-90bb-572d717b81d2",
+      "formulation": "capsules and tablets",
+      "document_type": "prescribing_information",
+      "selection_reason": "Explicit matching product label set, with formulations retained separately; record version pinned."
+    },
+    {
+      "drug": "APALUTAMIDE",
+      "ingredient": "apalutamide",
+      "ingredient_terms": [
+        "APALUTAMIDE"
+      ],
+      "match_term": "APALUTAMIDE",
+      "scope_brand": "Erleada",
+      "drug_class": "Androgen receptor inhibitor",
+      "is_pfizer": 0,
+      "label_set_id": "d1cda4f7-cb33-46ea-b9ac-431f6452b1a5",
+      "label_id": "8934d69e-be91-4552-8fba-ccc07e4f0a20",
+      "formulation": "oral tablets",
+      "document_type": "prescribing_information",
+      "selection_reason": "Explicit matching product label set, with formulations retained separately; record version pinned."
+    },
+    {
+      "drug": "DAROLUTAMIDE",
+      "ingredient": "darolutamide",
+      "ingredient_terms": [
+        "DAROLUTAMIDE"
+      ],
+      "match_term": "DAROLUTAMIDE",
+      "scope_brand": "Nubeqa",
+      "drug_class": "Androgen receptor inhibitor",
+      "is_pfizer": 0,
+      "label_set_id": "1a7cb212-56e4-4b9d-a73d-bfee7fe4735e",
+      "label_id": "452f8465-3727-471c-a068-f0a2d785aa22",
+      "formulation": "oral tablets",
+      "document_type": "prescribing_information",
+      "selection_reason": "Explicit matching product label set, with formulations retained separately; record version pinned."
+    },
+    {
+      "drug": "NIRMATRELVIR/RITONAVIR",
+      "ingredient": "nirmatrelvir/ritonavir",
+      "ingredient_terms": [
+        "NIRMATRELVIR",
+        "RITONAVIR"
+      ],
+      "match_term": "NIRMATRELVIR",
+      "scope_brand": "Paxlovid",
+      "drug_class": "COVID-19 oral antiviral",
+      "is_pfizer": 1,
+      "label_set_id": "8a99d6d6-fd9e-45bb-b1bf-48c7f761232a",
+      "label_id": "d20f905e-5c85-4ad4-ab46-871ce4f6669e",
+      "formulation": "co-packaged nirmatrelvir and ritonavir tablets",
+      "document_type": "prescribing_information",
+      "selection_reason": "Explicit matching product label set, with formulations retained separately; record version pinned."
+    },
+    {
+      "drug": "MOLNUPIRAVIR",
+      "ingredient": "molnupiravir",
+      "ingredient_terms": [
+        "MOLNUPIRAVIR"
+      ],
+      "match_term": "MOLNUPIRAVIR",
+      "scope_brand": "Lagevrio",
+      "drug_class": "COVID-19 oral antiviral",
+      "is_pfizer": 0,
+      "label_set_id": "1b0da643-ab23-4a0b-a9ec-a434522446d0",
+      "label_id": "270e4c5e-9ddd-4c2a-8cb3-0976c35d65fe",
+      "formulation": "oral capsules; EUA healthcare-provider fact sheet",
+      "document_type": "eua_fact_sheet",
+      "selection_reason": "Explicit matching product label set, with formulations retained separately; record version pinned."
+    }
+  ]
+}

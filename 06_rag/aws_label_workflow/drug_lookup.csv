@@ -1,0 +1,16 @@
+﻿drug,ingredient,match_term,brand,drug_class,is_pfizer
+APIXABAN,apixaban,APIXABAN,Eliquis,Anticoagulant (DOAC),1
+RIVAROXABAN,rivaroxaban,RIVAROXABAN,Xarelto,Anticoagulant (DOAC),0
+DABIGATRAN,dabigatran,DABIGATRAN,Pradaxa,Anticoagulant (DOAC),0
+EDOXABAN,edoxaban,EDOXABAN,Savaysa,Anticoagulant (DOAC),0
+PALBOCICLIB,palbociclib,PALBOCICLIB,Ibrance,CDK4/6 inhibitor,1
+RIBOCICLIB,ribociclib,RIBOCICLIB,Kisqali,CDK4/6 inhibitor,0
+ABEMACICLIB,abemaciclib,ABEMACICLIB,Verzenio,CDK4/6 inhibitor,0
+TOFACITINIB,tofacitinib,TOFACITINIB,Xeljanz,JAK inhibitor,1
+UPADACITINIB,upadacitinib,UPADACITINIB,Rinvoq,JAK inhibitor,0
+BARICITINIB,baricitinib,BARICITINIB,Olumiant,JAK inhibitor,0
+ENZALUTAMIDE,enzalutamide,ENZALUTAMIDE,Xtandi,Androgen receptor inhibitor,1
+APALUTAMIDE,apalutamide,APALUTAMIDE,Erleada,Androgen receptor inhibitor,0
+DAROLUTAMIDE,darolutamide,DAROLUTAMIDE,Nubeqa,Androgen receptor inhibitor,0
+NIRMATRELVIR/RITONAVIR,nirmatrelvir/ritonavir,NIRMATRELVIR,Paxlovid,COVID-19 oral antiviral,1
+MOLNUPIRAVIR,molnupiravir,MOLNUPIRAVIR,Lagevrio,COVID-19 oral antiviral,0
