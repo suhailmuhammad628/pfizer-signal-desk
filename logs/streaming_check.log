@@ -1,0 +1,44 @@
+[INFO] Files in the landing folder: 6 | reports in them: 72000
++--------+--------------+-------------+--------------+-------------+-------------+------------+
+|brand   |stream_reports|batch_reports|stream_serious|batch_serious|stream_deaths|batch_deaths|
++--------+--------------+-------------+--------------+-------------+-------------+------------+
+|Eliquis |825           |825          |626           |626          |126          |126         |
+|Xeljanz |727           |727          |520           |520          |176          |176         |
+|Rinvoq  |459           |459          |425           |425          |15           |15          |
+|Ibrance |450           |450          |307           |307          |29           |29          |
+|Kisqali |245           |245          |235           |235          |21           |21          |
+|Xarelto |185           |185          |169           |169          |13           |13          |
+|Verzenio|135           |135          |96            |96           |11           |11          |
+|Xtandi  |75            |75           |68            |68           |3            |3           |
+|Erleada |60            |60           |47            |47           |6            |6           |
+|Olumiant|33            |33           |31            |31           |2            |2           |
+|Nubeqa  |32            |32           |22            |22           |2            |2           |
+|Paxlovid|32            |32           |15            |15           |1            |1           |
+|Savaysa |16            |16           |16            |16           |1            |1           |
+|Pradaxa |13            |13           |11            |11           |3            |3           |
+|Lagevrio|9             |9            |5             |5            |0            |0           |
++--------+--------------+-------------+--------------+-------------+-------------+------------+
+
+[INFO] Drugs where stream and batch differ: 0
++--------+------+
+|brand   |alerts|
++--------+------+
+|Xeljanz |176   |
+|Eliquis |126   |
+|Ibrance |29    |
+|Xtandi  |3     |
+|Paxlovid|1     |
++--------+------+
+
++--------------+------------+-------+--------------------------------+------------------------------------------------------------+
+|safetyreportid|receive_date|brand  |source_file                     |reactions                                                   |
++--------------+------------+-------+--------------------------------+------------------------------------------------------------+
+|26215865      |2025-12-31  |Xeljanz|drug-event-0001-of-0029.jsonl.gz|Back injury, Gait inability, Obesity, Osteoarthritis, Paraes|
+|26217725      |2025-12-31  |Xeljanz|drug-event-0002-of-0029.jsonl.gz|Abdominal pain upper, Anti-cyclic citrullinated peptide anti|
+|26211107      |2025-12-30  |Eliquis|drug-event-0001-of-0029.jsonl.gz|Subdural haematoma                                          |
+|26211331      |2025-12-30  |Xtandi |drug-event-0005-of-0029.jsonl.gz|Death, Dysphagia                                            |
+|26212252      |2025-12-30  |Eliquis|drug-event-0005-of-0029.jsonl.gz|Cardiac arrest, Pericardial haemorrhage                     |
++--------------+------------+-------+--------------------------------+------------------------------------------------------------+
+only showing top 5 rows
+
+[INFO] Death alerts: stream 335 | batch 335 | duplicates 0 | missing in stream 0

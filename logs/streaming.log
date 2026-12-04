@@ -1,0 +1,112 @@
+[INFO] Streaming started, watching s3://isom671-faers-suhail/streaming/landing/
+[INFO] Death alerts for Pfizer drugs go to s3://isom671-faers-suhail/streaming/death_alerts/
+
+[INFO] batch 0 done, 6 s after start
++---------------------------+--------+---------+---------------+-------+------+
+|drug_class                 |brand   |is_pfizer|suspect_reports|serious|deaths|
++---------------------------+--------+---------+---------------+-------+------+
+|Androgen receptor inhibitor|Erleada |0        |6              |6      |1     |
+|Androgen receptor inhibitor|Nubeqa  |0        |3              |1      |0     |
+|Androgen receptor inhibitor|Xtandi  |1        |16             |13     |2     |
+|Anticoagulant (DOAC)       |Eliquis |1        |205            |147    |33    |
+|Anticoagulant (DOAC)       |Pradaxa |0        |4              |4      |2     |
+|Anticoagulant (DOAC)       |Savaysa |0        |2              |2      |0     |
+|Anticoagulant (DOAC)       |Xarelto |0        |41             |37     |4     |
+|CDK4/6 inhibitor           |Ibrance |1        |68             |47     |4     |
+|CDK4/6 inhibitor           |Kisqali |0        |50             |48     |4     |
+|CDK4/6 inhibitor           |Verzenio|0        |31             |22     |3     |
+|COVID-19 oral antiviral    |Lagevrio|0        |1              |0      |0     |
+|COVID-19 oral antiviral    |Paxlovid|1        |4              |3      |0     |
+|JAK inhibitor              |Olumiant|0        |10             |9      |1     |
+|JAK inhibitor              |Rinvoq  |0        |68             |62     |0     |
+|JAK inhibitor              |Xeljanz |1        |130            |92     |37    |
++---------------------------+--------+---------+---------------+-------+------+
+
+
+[INFO] batch 1 done, 22 s after start
++---------------------------+--------+---------+---------------+-------+------+
+|drug_class                 |brand   |is_pfizer|suspect_reports|serious|deaths|
++---------------------------+--------+---------+---------------+-------+------+
+|Androgen receptor inhibitor|Erleada |0        |14             |13     |3     |
+|Androgen receptor inhibitor|Nubeqa  |0        |11             |6      |0     |
+|Androgen receptor inhibitor|Xtandi  |1        |31             |28     |2     |
+|Anticoagulant (DOAC)       |Eliquis |1        |262            |198    |37    |
+|Anticoagulant (DOAC)       |Pradaxa |0        |6              |5      |2     |
+|Anticoagulant (DOAC)       |Savaysa |0        |4              |4      |0     |
+|Anticoagulant (DOAC)       |Xarelto |0        |66             |61     |7     |
+|CDK4/6 inhibitor           |Ibrance |1        |142            |101    |8     |
+|CDK4/6 inhibitor           |Kisqali |0        |92             |88     |9     |
+|CDK4/6 inhibitor           |Verzenio|0        |58             |41     |4     |
+|COVID-19 oral antiviral    |Lagevrio|0        |1              |0      |0     |
+|COVID-19 oral antiviral    |Paxlovid|1        |11             |5      |1     |
+|JAK inhibitor              |Olumiant|0        |15             |14     |2     |
+|JAK inhibitor              |Rinvoq  |0        |139            |123    |3     |
+|JAK inhibitor              |Xeljanz |1        |251            |174    |61    |
++---------------------------+--------+---------+---------------+-------+------+
+
+
+[INFO] batch 2 done, 463 s after start
++---------------------------+--------+---------+---------------+-------+------+
+|drug_class                 |brand   |is_pfizer|suspect_reports|serious|deaths|
++---------------------------+--------+---------+---------------+-------+------+
+|Androgen receptor inhibitor|Erleada |0        |22             |18     |4     |
+|Androgen receptor inhibitor|Nubeqa  |0        |16             |11     |0     |
+|Androgen receptor inhibitor|Xtandi  |1        |41             |37     |2     |
+|Anticoagulant (DOAC)       |Eliquis |1        |337            |267    |46    |
+|Anticoagulant (DOAC)       |Pradaxa |0        |9              |7      |2     |
+|Anticoagulant (DOAC)       |Savaysa |0        |9              |9      |0     |
+|Anticoagulant (DOAC)       |Xarelto |0        |91             |85     |8     |
+|CDK4/6 inhibitor           |Ibrance |1        |215            |144    |10    |
+|CDK4/6 inhibitor           |Kisqali |0        |133            |127    |12    |
+|CDK4/6 inhibitor           |Verzenio|0        |79             |56     |4     |
+|COVID-19 oral antiviral    |Lagevrio|0        |1              |0      |0     |
+|COVID-19 oral antiviral    |Paxlovid|1        |16             |6      |1     |
+|JAK inhibitor              |Olumiant|0        |18             |16     |2     |
+|JAK inhibitor              |Rinvoq  |0        |228            |205    |6     |
+|JAK inhibitor              |Xeljanz |1        |388            |283    |95    |
++---------------------------+--------+---------+---------------+-------+------+
+
+
+[INFO] batch 3 done, 516 s after start
++---------------------------+--------+---------+---------------+-------+------+
+|drug_class                 |brand   |is_pfizer|suspect_reports|serious|deaths|
++---------------------------+--------+---------+---------------+-------+------+
+|Androgen receptor inhibitor|Erleada |0        |27             |23     |4     |
+|Androgen receptor inhibitor|Nubeqa  |0        |23             |16     |0     |
+|Androgen receptor inhibitor|Xtandi  |1        |54             |50     |2     |
+|Anticoagulant (DOAC)       |Eliquis |1        |415            |332    |58    |
+|Anticoagulant (DOAC)       |Pradaxa |0        |12             |10     |3     |
+|Anticoagulant (DOAC)       |Savaysa |0        |11             |11     |0     |
+|Anticoagulant (DOAC)       |Xarelto |0        |112            |104    |9     |
+|CDK4/6 inhibitor           |Ibrance |1        |284            |190    |15    |
+|CDK4/6 inhibitor           |Kisqali |0        |169            |162    |17    |
+|CDK4/6 inhibitor           |Verzenio|0        |99             |68     |5     |
+|COVID-19 oral antiviral    |Lagevrio|0        |2              |1      |0     |
+|COVID-19 oral antiviral    |Paxlovid|1        |20             |9      |1     |
+|JAK inhibitor              |Olumiant|0        |25             |23     |2     |
+|JAK inhibitor              |Rinvoq  |0        |309            |281    |10    |
+|JAK inhibitor              |Xeljanz |1        |517            |366    |120   |
++---------------------------+--------+---------+---------------+-------+------+
+
+
+[INFO] batch 4 done, 576 s after start
++---------------------------+--------+---------+---------------+-------+------+
+|drug_class                 |brand   |is_pfizer|suspect_reports|serious|deaths|
++---------------------------+--------+---------+---------------+-------+------+
+|Androgen receptor inhibitor|Erleada |0        |29             |24     |4     |
+|Androgen receptor inhibitor|Nubeqa  |0        |29             |21     |1     |
+|Androgen receptor inhibitor|Xtandi  |1        |63             |59     |3     |
+|Anticoagulant (DOAC)       |Eliquis |1        |495            |402    |69    |
+|Anticoagulant (DOAC)       |Pradaxa |0        |13             |11     |3     |
+|Anticoagulant (DOAC)       |Savaysa |0        |15             |15     |1     |
+|Anticoagulant (DOAC)       |Xarelto |0        |131            |122    |11    |
+|CDK4/6 inhibitor           |Ibrance |1        |343            |233    |19    |
+|CDK4/6 inhibitor           |Kisqali |0        |213            |204    |19    |
+|CDK4/6 inhibitor           |Verzenio|0        |113            |78     |5     |
+|COVID-19 oral antiviral    |Lagevrio|0        |4              |3      |0     |
+|COVID-19 oral antiviral    |Paxlovid|1        |26             |13     |1     |
+|JAK inhibitor              |Olumiant|0        |28             |26     |2     |
+|JAK inhibitor              |Rinvoq  |0        |399            |367    |14    |
+|JAK inhibitor              |Xeljanz |1        |650            |464    |158   |
++---------------------------+--------+---------+---------------+-------+------+
+
