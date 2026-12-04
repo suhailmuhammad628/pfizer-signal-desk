@@ -58,7 +58,7 @@ Reviewer decisions -> MySQL -> Sqoop -> warehouse (closed loop)
 | `04_mysql/` | operational schema, mart loader (Spark JDBC), review workflow | Yuan Chen |
 | `05_mongodb/` | slimmed raw-report extract; MongoDB loader and queries | Muhammad Suhail / Yuan Chen |
 | `06_rag/` | *label chunking, ChromaDB, evaluation (to be added)* | Zhu Zijing |
-| `07_app/` | *Streamlit app (to be added)* | Zhu Zijing |
+| `07_app/` | Streamlit app: Label Review page, and the Overview, Signal Explorer and Data Quality pages | Zhu Zijing / Yuewen Wei |
 | `08_orchestration/` | Airflow DAG that runs the data-engineering steps in order, the script that starts Airflow on EMR, and the Sqoop write-back script | Muhammad Suhail / Yuan Chen |
 | `config/` | `scope_drugs.csv` (shared drug list) | team |
 | `data/sample/` | 500-report FAERS sample for local testing | Muhammad Suhail |
