@@ -57,9 +57,10 @@ Reviewer decisions -> MySQL -> Sqoop -> warehouse (closed loop)
 | `03_warehouse/` | star schema, gold marts, PRR/ROR signals, analytics queries and results | Yuewen Wei |
 | `04_mysql/` | operational schema, mart loader (Spark JDBC), review workflow | Yuan Chen |
 | `05_mongodb/` | slimmed raw-report extract; MongoDB loader and queries | Muhammad Suhail / Yuan Chen |
-| `06_rag/` | *label chunking, ChromaDB, evaluation (to be added)* | Zhu Zijing |
+| `06_rag/` | FDA label fetching and chunking, embeddings and retrieval stage, label checker, batch runs and retrieval scoring (setup in `06_rag/README.md`) | Zhu Zijing |
 | `07_app/` | Streamlit app: Label Review page, and the Overview, Signal Explorer and Data Quality pages | Zhu Zijing / Yuewen Wei |
 | `08_orchestration/` | Airflow DAG that runs the data-engineering steps in order, the script that starts Airflow on EMR, and the Sqoop write-back script | Muhammad Suhail / Yuan Chen |
+| `docs/exhibits/` | report exhibits: A01 system architecture (Muhammad Suhail), B01–B13 ER model, MySQL, MongoDB, JDBC and Sqoop (Yuan Chen), C01–C06 star schema and app screenshots (Yuewen Wei) | team |
 | `config/` | `scope_drugs.csv` (shared drug list) | team |
 | `data/sample/` | 500-report FAERS sample for local testing | Muhammad Suhail |
 | `logs/` | run logs and count files used in the report | Muhammad Suhail |
@@ -500,7 +501,7 @@ The scorer reports Hit@1, Hit@3, and MRR@3 for both chunk configurations. These 
 
 ### Run the Streamlit review queue locally
 
-The starter is in the team repository on the `inaya/streamlit-starter` branch. The included files contain the tested batch and corresponding label text.
+The starter is in `07_app/` on the main branch. The included files contain the tested batch and corresponding label text.
 
 ```bash
 cd 07_app
