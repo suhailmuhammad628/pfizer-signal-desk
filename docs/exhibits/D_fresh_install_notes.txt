@@ -1,0 +1,41 @@
+PART D: FRESH CHECKOUT / FRESH INSTALL VALIDATION
+
+Date: 4 December 2026 (America/New_York)
+Source: authenticated GitHub main ZIP, commit 318d0fdf7cba8165e7a159fdefe5b99ba671ba86.
+Archive SHA-256: cf8ee26284ecd1ee402e3370386f59c52628ffe7c5a3dad01049531aecc9be9e.
+
+Acquisition limit: git clone could not authenticate because the local Git
+credential helper failed. The latest private repository was downloaded through
+the signed-in GitHub browser and extracted into a new directory. This is an
+archive checkout test, not a completed git clone.
+
+Installation: a new Python 3.12.16 virtual environment on Windows was created
+without system site packages. Dependencies were installed from PyPI using only
+07_app/requirements.txt and --no-cache-dir. pip check found no broken requirements.
+The test ran with an unrelated working directory, so it did not rely on the
+developer's previous checkout or current directory.
+
+PASS: all four shared-navigation pages, no app exception/error messages.
+PASS: all 28 Label Review cases across 14 drugs.
+PASS: disagreement filter returns the two differing cases (DABIGATRAN and RIBOCICLIB).
+PASS: all 15 Signal Explorer drug selections, Evans-filter toggle and report threshold.
+PASS: 26/26 Labeled quotations match the correct stored label version, section and source URL.
+PASS: local loopback health endpoint returns ok; root returns HTTP 200.
+PASS: all repository Python files parse; 21 app files match the prepared deployment ZIP byte for byte.
+
+The published app reads CSV/JSONL snapshots and has no database connector imports.
+This is functional/data-provenance validation, not checker accuracy evaluation.
+The AL2023/Python 3.11 first-boot script, systemd stop/start, live databases,
+Spark jobs and model/index rebuilds were not rerun in this local test.
+
+REPRODUCE THE APP CHECK
+Obtain a fresh copy of the team repository and create a fresh virtual environment.
+With that environment's Python interpreter, from any working directory:
+
+python -m pip install -r /path/to/pfizer-signal-desk/07_app/requirements.txt
+python -m pip check
+python D_verify_app.py --repo /path/to/pfizer-signal-desk --output /path/to/check-results
+
+Use the equivalent Windows paths when running locally. The checker starts a
+temporary server bound to 127.0.0.1 only, then stops that test process. It does
+not start, stop, replace or write to the team's EC2 deployment or databases.

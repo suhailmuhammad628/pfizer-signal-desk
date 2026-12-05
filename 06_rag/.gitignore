@@ -1,0 +1,6 @@
+__pycache__/
+vendor/
+model_cache/
+runs/
+retrieval_runs/
+.env

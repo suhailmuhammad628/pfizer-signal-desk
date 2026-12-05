@@ -1,0 +1,24 @@
+[INFO] Streaming started, watching s3://isom671-faers-suhail/streaming/landing/
+[INFO] Death alerts for Pfizer drugs go to s3://isom671-faers-suhail/streaming/death_alerts/
+
+[INFO] batch 5 done, 7 s after start
++---------------------------+--------+---------+---------------+-------+------+
+|drug_class                 |brand   |is_pfizer|suspect_reports|serious|deaths|
++---------------------------+--------+---------+---------------+-------+------+
+|Androgen receptor inhibitor|Erleada |0        |60             |47     |6     |
+|Androgen receptor inhibitor|Nubeqa  |0        |32             |22     |2     |
+|Androgen receptor inhibitor|Xtandi  |1        |75             |68     |3     |
+|Anticoagulant (DOAC)       |Eliquis |1        |825            |626    |126   |
+|Anticoagulant (DOAC)       |Pradaxa |0        |13             |11     |3     |
+|Anticoagulant (DOAC)       |Savaysa |0        |16             |16     |1     |
+|Anticoagulant (DOAC)       |Xarelto |0        |185            |169    |13    |
+|CDK4/6 inhibitor           |Ibrance |1        |450            |307    |29    |
+|CDK4/6 inhibitor           |Kisqali |0        |245            |235    |21    |
+|CDK4/6 inhibitor           |Verzenio|0        |135            |96     |11    |
+|COVID-19 oral antiviral    |Lagevrio|0        |9              |5      |0     |
+|COVID-19 oral antiviral    |Paxlovid|1        |32             |15     |1     |
+|JAK inhibitor              |Olumiant|0        |33             |31     |2     |
+|JAK inhibitor              |Rinvoq  |0        |459            |425    |15    |
+|JAK inhibitor              |Xeljanz |1        |727            |520    |176   |
++---------------------------+--------+---------+---------------+-------+------+
+

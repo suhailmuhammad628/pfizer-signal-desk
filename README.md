@@ -53,13 +53,14 @@ Reviewer decisions -> MySQL -> Sqoop -> warehouse (closed loop)
 | Folder | Contents | Owner |
 |---|---|---|
 | `01_ingest/` | manifest check, pilot run, bronze download | Muhammad Suhail |
-| `02_spark/` | bronze reconciliation, silver tables, drug scope tagging, Spark SQL tables and benchmark, MapReduce vs Spark | Muhammad Suhail |
+| `02_spark/` | bronze reconciliation, silver tables, drug scope tagging, Spark SQL tables and benchmark, MapReduce vs Spark, Structured Streaming demo | Muhammad Suhail |
 | `03_warehouse/` | star schema, gold marts, PRR/ROR signals, analytics queries and results | Yuewen Wei |
 | `04_mysql/` | operational schema, mart loader (Spark JDBC), review workflow | Yuan Chen |
 | `05_mongodb/` | slimmed raw-report extract; MongoDB loader and queries | Muhammad Suhail / Yuan Chen |
-| `06_rag/` | *label chunking, ChromaDB, evaluation (to be added)* | Zhu Zijing |
-| `07_app/` | *Streamlit app (to be added)* | Zhu Zijing |
+| `06_rag/` | FDA label fetching and chunking, embeddings and retrieval stage, label checker, batch runs and retrieval scoring (setup in `06_rag/README.md`) | Zhu Zijing |
+| `07_app/` | Streamlit app: Label Review page, and the Overview, Signal Explorer and Data Quality pages | Zhu Zijing / Yuewen Wei |
 | `08_orchestration/` | Airflow DAG that runs the data-engineering steps in order, the script that starts Airflow on EMR, and the Sqoop write-back script | Muhammad Suhail / Yuan Chen |
+| `docs/exhibits/` | report exhibits: A01 system architecture (Muhammad Suhail), B01–B13 ER model, MySQL, MongoDB, JDBC and Sqoop (Yuan Chen), C01–C06 star schema and app screenshots (Yuewen Wei) | team |
 | `config/` | `scope_drugs.csv` (shared drug list) | team |
 | `data/sample/` | 500-report FAERS sample for local testing | Muhammad Suhail |
 | `logs/` | run logs and count files used in the report | Muhammad Suhail |
@@ -101,6 +102,7 @@ Reviewer decisions -> MySQL -> Sqoop -> warehouse (closed loop)
 | 9 | EMR | `pip3 install --user mrjob` then `python3 mr_reaction_count.py -r hadoop --output-dir hdfs:///user/hadoop/mr_reactions 's3://isom671-faers-suhail/bronze/faers/year=2025/quarter=*/*.jsonl.gz'` | MapReduce (mrjob on Hadoop) count of reports per reaction term in 2025; time it and save the seconds in `mr_seconds.txt` |
 | 10 | EMR | `spark-submit spark_reaction_count.py` | the same count in Spark SQL, compared term by term with the MapReduce output |
 | 11 | EMR | `bash start_airflow.sh`, then trigger `faers_pipeline` in the Airflow UI | runs steps 3 to 6 and 8 as one Airflow DAG (see "Orchestration with Airflow" below) |
+| 12 | EMR | `spark-submit streaming_monitor.py`, with `drop_files.sh` in a second terminal, then `spark-submit streaming_check.py` | Structured Streaming demo on new files (see "Structured Streaming demo" below) |
 
 Before step 3 on a new cluster: `sudo mkdir -p /mnt/tmp/faers && sudo chown hadoop /mnt/tmp/faers`
 
@@ -113,6 +115,9 @@ s3://isom671-faers-suhail/
   silver_full/   report, report_drug, report_reaction, report_drug_scope   (2016-2025)
   mongo_staging/faers_raw_scope/        raw in-scope reports (2024-2025)
   mongo_staging/faers_raw_scope_slim/   same reports, openFDA code lists removed
+  streaming/landing/     files for the streaming demo (copies of 2025 Q4 bronze files)
+  streaming/checkpoint/  offsets and state of the streaming query (checkpoint_alerts/ for the alert query)
+  streaming/death_alerts/  death-alert review queue written by the stream (Parquet)
   config/scope_drugs.csv
   logs/
 ```
@@ -211,6 +216,44 @@ Settings we needed on EMR (all in `start_airflow.sh`):
 | `AIRFLOW__API_AUTH__JWT_ISSUER=airflow` | the web page failed with "Issuer (iss) must be a string" with the PyJWT version that pip installed |
 | `AIRFLOW__EXECUTION_API__JWT_EXPIRATION_TIME=7200` and `AIRFLOW__SCHEDULER__TASK_INSTANCE_HEARTBEAT_TIMEOUT=1800` | `build_silver` runs about 16 minutes. With the default 10-minute task token, Airflow decided the task had died and started a retry while the first Spark job was still running, so two copies competed for the cluster. |
 
+### Structured Streaming demo (`02_spark/streaming_*.py`)
+
+To show how new FAERS files could be processed as they arrive, `streaming_monitor.py` runs a Spark Structured Streaming query on a landing folder (`s3://isom671-faers-suhail/streaming/landing/`). `drop_files.sh` copies real 2025 Q4 bronze files into that folder, one per minute. The stream:
+
+- reads one new file per micro-batch (`maxFilesPerTrigger` = 1, trigger every 20 seconds), with an explicit schema;
+- finds the study drugs listed as suspect on each report (the same name search as `scope_extract.py`, one check per drug, so a report counts once per drug), joins the static drug list and keeps running totals per drug: suspect reports, serious reports and deaths (`outputMode("complete")`);
+- prints the table after every batch and saves it to `logs/streaming_counts/` (`foreachBatch`), and keeps its offsets and state in a checkpoint folder on S3;
+- runs a second query on the same stream, a death-alert review queue: every new report where a Pfizer study drug is a suspect and the patient died is appended to `streaming/death_alerts/` (Parquet file sink, `outputMode("append")`, its own checkpoint), with the report id, receive date, drug, reactions and source file.
+
+How to run (on the primary node, from the folder with the scripts):
+
+```
+aws s3 rm --recursive s3://isom671-faers-suhail/streaming/ --only-show-errors   # start clean
+bash drop_files.sh 1 2                                                         # first two files
+spark-submit streaming_monitor.py 2> streaming_spark.log | tee streaming.log
+bash drop_files.sh 3 5                       # in a second terminal, while the stream runs
+spark-submit streaming_check.py 2> /dev/null | tee streaming_check.log      # after stopping the stream (Ctrl+C)
+```
+
+Run on 4 December 2026 (EMR 7.14, 1 primary + 2 core m5.xlarge), files 1 to 6 of the 29 files of 2025 Q4, 12,000 reports each:
+
+| Batch | Files read so far | Eliquis | Xeljanz | Rinvoq | Ibrance |
+|---|---|---|---|---|---|
+| 0 | 1 | 205 | 130 | 68 | 68 |
+| 1 | 2 | 262 | 251 | 139 | 142 |
+| 2 | 3 | 337 | 388 | 228 | 215 |
+| 3 | 4 | 415 | 517 | 309 | 284 |
+| 4 | 5 | 495 | 650 | 399 | 343 |
+| 5 (after a restart) | 6 | 825 | 727 | 459 | 450 |
+| Batch recount of the same 6 files | 6 | 825 | 727 | 459 | 450 |
+
+(suspect reports per drug; the full tables for all 15 drugs are in the logs). Each file was counted before the next one arrived a minute later. We ran the demo twice from a clean start, the second time with the alert query added, and got the same numbers both times.
+
+- Restart: the stream was stopped after batch 4 and file 6 was added. When it started again it continued with batch 5 and the totals carried on from batch 4, because the checkpoint records which files were already read.
+- Check: `streaming_check.py` counts the same 6 files (72,000 reports) again as a normal batch job. Suspect, serious and death counts are the same for all 15 drugs (0 differences).
+- Death alerts: 335 alerts in the queue (Xeljanz 176, Eliquis 126, Ibrance 29, Xtandi 3, Paxlovid 1), the same 335 that the batch job finds, with 0 duplicates after the restart and 0 missing.
+- Logs: `logs/streaming.log`, `logs/streaming_restart.log`, `logs/streaming_check.log`.
+
 ### Validation
 
 - Every bronze file: reports written = reports listed in the openFDA manifest (0 mismatches).
@@ -268,7 +311,7 @@ Code is in `03_warehouse/`; saved query outputs are in `03_warehouse/results/`.
 | `dim_reporter` | reporter type | `is_health_professional` |
 | `dim_seriousness` | combination of the 7 seriousness flags | `most_severe` outcome |
 
-A review fact table will be added once the reviewer decisions are exported from MySQL with Sqoop.
+The Sqoop export and cross-account read access were verified. The review fact table remains a documented design rather than an implemented table.
 
 ### Environment
 
@@ -389,7 +432,37 @@ python -u 05_mongodb/load_mongo.py | tee mongo_import.log
 mongosh -u pfizer_app --authenticationDatabase pfizer_safety --file 05_mongodb/mongo_queries.js --password | tee mongo_queries.log
 ```
 
-The Python loader prompts for the MongoDB password if `MONGO_PASSWORD` is unset. It streams gzip JSON Lines, preserves nested drug/reaction arrays and uses report IDs as `_id` for upserts. Default expected count: 139061. `MONGO_HOST`, `MONGO_PORT`, `MONGO_USER`, `FAERS_BUCKET`, `FAERS_PREFIX` and `FAERS_EXPECTED_COUNT` are configurable. The query script creates lookup indexes and runs report-level aggregations. Label and audit collections are created but their content/integration is not yet verified; coordinate with Part D.
+The Python loader prompts for the MongoDB password if `MONGO_PASSWORD` is unset. It streams gzip JSON Lines, preserves nested drug/reaction arrays and uses report IDs as `_id` for upserts. Default expected count: 139061. `MONGO_HOST`, `MONGO_PORT`, `MONGO_USER`, `FAERS_BUCKET`, `FAERS_PREFIX` and `FAERS_EXPECTED_COUNT` are configurable. The query script creates lookup indexes and runs report-level aggregations. FDA label and RAG integration has been completed and verified in the development environment.
+
+### FDA label and RAG integration
+
+Run the following loaders from the repository root on the EC2 processing host:
+
+```bash
+source ~/pfizer_env/bin/activate
+python -u 05_mongodb/load_labels.py
+python -u 05_mongodb/load_labels.py --apply
+python -u 05_mongodb/load_rag_results.py
+python -u 05_mongodb/load_rag_results.py --apply
+```
+
+Verified development results:
+
+| Metric | Result |
+|---|---:|
+| MySQL label records | 17 |
+| MongoDB label documents | 17 |
+| Products covered | 15/15 |
+| RAG questions matched | 28/28 |
+| MongoDB RAG audit documents | 56 |
+| Labeled signals | 12 |
+| Uncertain signals | 14 |
+| Pending signals | 113 |
+| Configuration agreement | 92.9% |
+
+Two disagreements were retained in MongoDB without updating MySQL.
+Human evaluation and production deployment remain pending.
+
 
 ### Sqoop write-back
 
@@ -401,7 +474,7 @@ bash 08_orchestration/sqoop_review_decisions.sh
 
 The script defaults to local MapReduce mode and uses one mapper so the loopback tunnel is reachable. Set `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_DATABASE`, and `S3_DEST` as needed. The EMR role must have write access to the destination. The tested manual Sqoop command extracted one synthetic decision and the S3 upload was verified; the packaged wrapper should be tested when deployed. The export is a headerless TSV with columns `decision_id`, `case_id`, `reviewer_id`, `decision`, `comments`, `decision_at`. The default export overwrites the existing S3 object on rerun.
 
-Output: `s3://aws-logs-994185520578-us-east-1/pfizer/review_decisions/review_decisions.tsv` (Part C's cross-account read access still needs confirmation).
+Output: `s3://aws-logs-994185520578-us-east-1/pfizer/review_decisions/review_decisions.tsv` (Part C confirmed cross-account read access).
 
 ### Measured development results
 
@@ -421,7 +494,7 @@ Output: `s3://aws-logs-994185520578-us-east-1/pfizer/review_decisions/review_dec
 | Seeded review cases / synthetic decision | 20 / 1 | Workbench results |
 | Sqoop retrieved / S3 object size | 1 / 100 bytes | Sqoop result and S3 listing |
 
-The marts are based on Part C's 2016–2025 warehouse, while the tested MongoDB import uses the original 2024–2025 scoped extract. The operational signal table contains the prioritized subset (2025 Q4), not all warehouse signals. FAERS reporting counts do not establish incidence or causation. Production deployment and FDA label/RAG integration remain to be verified with Part D. AI helped draft and troubleshoot code; the owner executed it and verified counts, joins, logs and the exported record.
+The marts are based on Part C's 2016–2025 warehouse, while the tested MongoDB import uses the original 2024–2025 scoped extract. The operational signal table contains the prioritized subset (2025 Q4), not all warehouse signals. FAERS reporting counts do not establish incidence or causation. FDA label and RAG integration is verified in development. Production deployment remains pending. AI helped draft and troubleshoot code; the owner executed it and verified counts, joins, logs and the exported record.
 
 ## RAG label checker and Streamlit app (Zhu Zijing)
 
@@ -458,7 +531,7 @@ The scorer reports Hit@1, Hit@3, and MRR@3 for both chunk configurations. These 
 
 ### Run the Streamlit review queue locally
 
-The starter is in the team repository on the `inaya/streamlit-starter` branch. The included files contain the tested batch and corresponding label text.
+The starter is in `07_app/` on the main branch. The included files contain the tested batch and corresponding label text.
 
 ```bash
 cd 07_app
@@ -466,10 +539,182 @@ python -m pip install -r requirements.txt
 python -m streamlit run streamlit_app.py
 ```
 
-The Label Review page displays both checker outputs and links each cited claim to its label record. Team page integration, review-decision write-back, and production deployment are pending. Add the AWS launch commands and production URL after verification.
+The shared entry point `07_app/streamlit_app.py` loads all four pages: Overview,
+Signal Explorer, Data Quality and Label Review. The Label Review page displays
+both checker outputs and links each cited claim to its label record. Team page
+integration is complete.
+
+## AWS deployment (Streamlit app)
+
+Status: the deployed app is a **read-only preview**. It reads the CSV and JSONL
+files packaged under `07_app/data/` and is not yet connected to RDS or MongoDB.
+The shared `streamlit_app.py` entry point loads Overview, Signal Explorer,
+Data Quality and Label Review; team page integration is complete.
+
+Current deployment: **http://10.99.25.151:8501/**. All four pages were opened
+successfully on 4 December 2026.
+
+### Network constraints (AWS@Emory)
+
+For the deployed course environment:
+
+- There is no internet gateway or public subnet available to this deployment;
+  the MGMT subnets are reserved for IT.
+- Use Private subnet 1 or 2. Outbound traffic works; inbound access from the
+  public Internet does not.
+- Access uses the instance's private IP with the Emory VPN connected, as
+  confirmed by the TA.
+
+### Steps
+
+1. Package the `07_app/` folder at the ZIP root, including its `data/`, `views/`,
+   `.streamlit/` and `requirements.txt` files. Upload it to
+   `s3://<bucket>/d/app/releases/<release>/07_app.zip`. The release prepared for
+   this deployment is
+   `s3://isom671-faers-inaya-414061810288/d/app/releases/20261204-preview/07_app.zip`.
+2. In EC2, choose **Launch instance** with these settings:
+
+   | Setting | Value |
+   |---|---|
+   | AMI | Amazon Linux 2023 |
+   | Instance type | t3.medium |
+   | Key pair | The existing team key pair |
+   | Subnet | Private subnet 1 (not MGMT); Private subnet 2 is also available |
+   | Auto-assign public IP | Disable |
+   | Storage | 20 GiB gp3 |
+   | IAM instance profile | EC2_student_role, with read access to the release in S3 |
+
+3. Use these tested security-group inbound rules, with source `10.0.0.0/8`:
+   TCP 22 for SSH and TCP 8501 for Streamlit. Check that the second rule's port
+   range is **8501**, not **0**. This documents the course VPC/VPN setup.
+4. Paste the following into **Advanced details > User data**. Change the bucket
+   and release variables for a different release or AWS account. This is a
+   first-boot setup script; later app updates use the commands below.
+
+   ```bash
+   #!/bin/bash
+   exec > /var/log/user-data.log 2>&1
+   set -euxo pipefail
+
+   APP_BUCKET="isom671-faers-inaya-414061810288"
+   APP_RELEASE="20261204-preview"
+
+   dnf install -y python3.11 python3.11-pip unzip
+   mkdir -p /opt/app
+   cd /opt/app
+
+   aws s3 cp "s3://${APP_BUCKET}/d/app/releases/${APP_RELEASE}/07_app.zip" app.zip --region us-east-1
+   unzip -o app.zip
+
+   python3.11 -m venv /opt/app/venv
+   /opt/app/venv/bin/python -m pip install -r /opt/app/07_app/requirements.txt
+
+   cat > /etc/systemd/system/streamlit.service <<'EOF'
+   [Unit]
+   Description=Streamlit Signal Desk
+   After=network.target
+
+   [Service]
+   WorkingDirectory=/opt/app/07_app
+   ExecStart=/opt/app/venv/bin/streamlit run streamlit_app.py --server.port 8501 --server.address 0.0.0.0 --server.headless true
+   Restart=always
+   RestartSec=5
+
+   [Install]
+   WantedBy=multi-user.target
+   EOF
+
+   systemctl daemon-reload
+   systemctl enable --now streamlit
+   ```
+
+   Install application dependencies from the repository's `requirements.txt`.
+   The current app uses Streamlit with pandas/Altair dependencies; a separate,
+   unpinned `pip install streamlit pandas plotly` is not needed for these pages.
+5. Allow about five minutes for package installation and startup, then copy the
+   private IPv4 address from the instance page. If startup is still incomplete,
+   inspect the service and user-data logs rather than relying on the wait time.
+6. Connect to the Emory VPN and open `http://<private-ip>:8501/`.
+
+### Verify
+
+From Windows PowerShell on the VPN:
+
+```powershell
+Test-NetConnection 10.99.25.151 -Port 8501
+```
+
+Expect `TcpTestSucceeded : True`. On the EC2 instance:
+
+```bash
+sudo systemctl status streamlit --no-pager
+curl --fail http://127.0.0.1:8501/_stcore/health
+sudo tail -n 50 /var/log/user-data.log
+```
+
+A healthy Streamlit server returns `ok` from the health endpoint. Open all four
+pages and test the drug/reaction filters, disagreement filter and FDA label links.
+
+### Update the app
+
+Upload a new ZIP with the same folder structure to a new S3 release prefix,
+then run on the instance. Set `APP_RELEASE` to that uploaded release:
+
+```bash
+APP_BUCKET="isom671-faers-inaya-414061810288"
+APP_RELEASE="YOUR_NEW_RELEASE"
+sudo aws s3 cp "s3://${APP_BUCKET}/d/app/releases/${APP_RELEASE}/07_app.zip" /opt/app/app.zip --region us-east-1
+sudo unzip -o /opt/app/app.zip -d /opt/app
+sudo /opt/app/venv/bin/python -m pip install -r /opt/app/07_app/requirements.txt
+sudo systemctl restart streamlit
+sudo systemctl status streamlit --no-pager
+curl --fail http://127.0.0.1:8501/_stcore/health
+```
+
+The initial User data setup creates files under `/opt/app` as root, so the update
+commands use `sudo`. Reinstalling requirements also applies dependency changes.
+
+### Operations and limits
+
+- `systemctl enable --now streamlit` enables startup at boot. After a stop/start,
+  the service starts when EC2 boots; stopping the instance still makes the app
+  unavailable until the instance is started. The same instance retains its private
+  IP across stop/start; a replacement instance may have a different address.
+- The URL requires Emory VPN/network access to the private VPC.
+- Label Review shows the top two available signals per drug from the 2025 Q4
+  screening list: 28 of 139 signals across 14 drugs, with 56 checker outputs
+  comparing the two chunk budgets.
+- Signal Explorer shows 2025 Q4 only. Overview shows **annual reporting trends
+  for 2016–2025**, plus cross-quarter summary comparisons; it does not provide
+  an interactive quarterly trend chart.
+- Live RDS/MySQL and MongoDB connections, review-decision write-back and on-demand
+  model inference remain pending for the deployed app. Human-adjudicated checker
+  accuracy and final chunk-size selection also remain pending.
+
+### Troubleshooting
+
+| Symptom | Checks |
+|---|---|
+| Browser reports connection refused | Check `sudo systemctl status streamlit`; the process may not have started yet. |
+| Port 8501 times out | Check the VPN connection, private IP, instance state and security-group source/port rules. |
+| `AccessDenied` in user-data.log | Check the instance role, bucket policy and release S3 path. |
+| `ModuleNotFoundError` | Add the missing dependency to `07_app/requirements.txt`, reinstall requirements and restart the service. |
+| Service fails after installation | Read `sudo journalctl -u streamlit -n 100 --no-pager` and `/var/log/user-data.log`. |
+
+### Deployment AI assistance
+
+These deployment notes were drafted with assistance from Claude and edited with
+Codex. The author executed the deployment on EC2 and verified the running app.
+Codex also checked that all four pages rendered in a browser. The User data
+snippet is documented for reproduction; changes to it still require a fresh
+deployment test.
+
+AWS references: [EC2 User data](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/user-data.html),
+[EC2 private IP addressing](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-instance-addressing.html),
+and [Python on Amazon Linux 2023](https://docs.aws.amazon.com/linux/al2023/ug/python.html).
 
 ---
 
 ## AI use
 
-*To be agreed by the team and kept consistent with the report's AI-use statement.*
+Team members used AI assistants (Claude, ChatGPT) to help draft and debug code and to edit parts of the documentation and report. Every result in this repository comes from code we ran ourselves on our own AWS resources. We checked AI-assisted work by testing on small samples first, reconciling row counts at every stage (openFDA manifest, bronze, silver, warehouse, MySQL and MongoDB), comparing independent methods (stream vs batch, MapReduce vs Spark), and reviewing every pull request before merging.

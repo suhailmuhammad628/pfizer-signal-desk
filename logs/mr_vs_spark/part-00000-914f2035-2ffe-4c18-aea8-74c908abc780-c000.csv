@@ -1,0 +1,6 @@
+metric,value
+mapreduce_seconds,473.0
+spark_seconds,68.7
+terms_mapreduce,16515.0
+terms_spark,16515.0
+terms_that_differ,0.0
