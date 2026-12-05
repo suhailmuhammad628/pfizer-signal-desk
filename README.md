@@ -687,4 +687,4 @@ and [Python on Amazon Linux 2023](https://docs.aws.amazon.com/linux/al2023/ug/py
 
 ## AI use
 
-*To be agreed by the team and kept consistent with the report's AI-use statement.*
+Team members used AI assistants (Claude, ChatGPT) to help draft and debug code and to edit parts of the documentation and report. Every result in this repository comes from code we ran ourselves on our own AWS resources. We checked AI-assisted work by testing on small samples first, reconciling row counts at every stage (openFDA manifest, bronze, silver, warehouse, MySQL and MongoDB), comparing independent methods (stream vs batch, MapReduce vs Spark), and reviewing every pull request before merging.
