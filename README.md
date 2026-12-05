@@ -509,7 +509,67 @@ python -m pip install -r requirements.txt
 python -m streamlit run streamlit_app.py
 ```
 
-The Label Review page displays both checker outputs and links each cited claim to its label record. Team page integration, review-decision write-back, and production deployment are pending. Add the AWS launch commands and production URL after verification.
+The shared entry point `07_app/streamlit_app.py` loads all four pages: Overview,
+Signal Explorer, Data Quality and Label Review. The Label Review page displays
+both checker outputs and links each cited claim to its label record. Team page
+integration is complete.
+
+### AWS EC2 app deployment
+
+Verified application endpoint: **http://10.99.25.151:8501/** (4 December 2026).
+This is a private IP address. Connect to the Emory network/VPN with a route to
+the school AWS VPC before opening it; it is not a public Internet endpoint.
+The four pages were opened successfully at this address.
+
+The current app serves the CSV/JSON snapshots included under `07_app/data/`.
+The Label Review snapshot contains 56 checker outputs for 28 drug-reaction
+questions across 14 drugs. Preparing labels, embeddings and checker outputs
+runs separately from serving the app; the web server does not need to rerun
+Spark or the model batch for each page view.
+
+To reproduce this file-backed deployment on a Linux EC2 host with Git and
+Python 3 installed:
+
+1. Connect to the school AWS network and SSH to the EC2 host with your own key
+   and its OS login user. Permit inbound TCP 8501 from the authorized school/VPN
+   network in the instance security group.
+2. Clone the private repository using your own GitHub access, or pull the latest
+   `main` in an existing checkout. Run from the repository root:
+
+   ```bash
+   git clone https://github.com/suhailmuhammad628/pfizer-signal-desk.git
+   cd pfizer-signal-desk
+   python3 -m venv .venv
+   source .venv/bin/activate
+   python -m pip install -r 07_app/requirements.txt
+   ```
+
+3. Start Streamlit on the EC2 network interface. The following is a reproducible
+   background launch command; it does not establish the existing host's service
+   manager configuration:
+
+   ```bash
+   nohup .venv/bin/python -m streamlit run 07_app/streamlit_app.py \
+     --server.address 0.0.0.0 --server.port 8501 --server.headless true \
+     > streamlit.log 2>&1 < /dev/null &
+   ```
+
+4. Check the server health, then open the private endpoint and each navigation
+   page (Overview, Signal Explorer, Data Quality and Label Review):
+
+   ```bash
+   curl --fail http://127.0.0.1:8501/_stcore/health
+   tail -n 50 streamlit.log
+   ```
+
+   A healthy server returns `ok`. `nohup` keeps the process running after SSH
+   disconnects; it does not configure automatic restart after EC2 stops or reboots.
+
+Deployment verification covers the four file-backed pages. Live MySQL/MongoDB
+connections, review-decision write-back and on-demand model inference have not
+been verified in this deployed app. Human-adjudicated checker accuracy and
+final chunk-size selection also remain pending. Keep credentials and private
+keys outside the repository.
 
 ---
 
