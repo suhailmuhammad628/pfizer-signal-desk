@@ -1,13 +1,14 @@
-PART D: FRESH CHECKOUT / FRESH INSTALL VALIDATION
+PART D: FRESH GIT CLONE / FRESH INSTALL VALIDATION
 
 Date: 4 December 2026 (America/New_York)
-Source: authenticated GitHub main ZIP, commit 318d0fdf7cba8165e7a159fdefe5b99ba671ba86.
-Archive SHA-256: cf8ee26284ecd1ee402e3370386f59c52628ffe7c5a3dad01049531aecc9be9e.
+Source: successful git clone --depth 1 of GitHub main.
+Tested commit: bbfadf7c965aa2e03f66ef8978099395c1e65f17.
 
-Acquisition limit: git clone could not authenticate because the local Git
-credential helper failed. The latest private repository was downloaded through
-the signed-in GitHub browser and extracted into a new directory. This is an
-archive checkout test, not a completed git clone.
+The initial private-repository acquisition used a fresh authenticated ZIP
+because the local Git credential helper failed. After the team made the
+repository public, an actual git clone succeeded into a second new directory.
+A second independent virtual environment was created and the complete app
+checks were rerun against that clone. The results below are from the git clone.
 
 Installation: a new Python 3.12.16 virtual environment on Windows was created
 without system site packages. Dependencies were installed from PyPI using only
@@ -21,7 +22,7 @@ PASS: disagreement filter returns the two differing cases (DABIGATRAN and RIBOCI
 PASS: all 15 Signal Explorer drug selections, Evans-filter toggle and report threshold.
 PASS: 26/26 Labeled quotations match the correct stored label version, section and source URL.
 PASS: local loopback health endpoint returns ok; root returns HTTP 200.
-PASS: all repository Python files parse; 21 app files match the prepared deployment ZIP byte for byte.
+PASS: all repository Python files parse; 21 app files match the prepared deployment ZIP contents (11 text files differ only in LF/CRLF line endings introduced by Windows Git checkout).
 
 The published app reads CSV/JSONL snapshots and has no database connector imports.
 This is functional/data-provenance validation, not checker accuracy evaluation.
@@ -29,7 +30,8 @@ The AL2023/Python 3.11 first-boot script, systemd stop/start, live databases,
 Spark jobs and model/index rebuilds were not rerun in this local test.
 
 REPRODUCE THE APP CHECK
-Obtain a fresh copy of the team repository and create a fresh virtual environment.
+git clone --depth 1 https://github.com/suhailmuhammad628/pfizer-signal-desk.git
+Create a fresh virtual environment for the cloned repository.
 With that environment's Python interpreter, from any working directory:
 
 python -m pip install -r /path/to/pfizer-signal-desk/07_app/requirements.txt

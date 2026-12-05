@@ -1,9 +1,9 @@
 {
-  "time_utc": "2026-12-05T01:18:48.370291+00:00",
+  "time_utc": "2026-12-05T01:39:43.147093+00:00",
   "python": "3.12.16 (main, Oct 26 2026, 14:10:56) [MSC v.1944 64 bit (AMD64)]",
   "platform": "Windows-11-10.0.26300-SP0",
   "python_executable": "<isolated fresh-install virtual environment>/python",
-  "acquisition": "Fresh authenticated GitHub ZIP checkout at main 318d0fd",
+  "acquisition": "Successful git clone --depth 1 from GitHub main",
   "pages": [
     {
       "page": "review_queue",
@@ -62,8 +62,7 @@
     }
   ],
   "limits": [
-    "The Git credential helper could not authenticate; this is an archive checkout, not a completed git clone.",
-    "Local fresh install uses Windows/Python 3.12; AL2023/Python 3.11 first boot and systemd restart were not rerun.",
+    "Local app check; AL2023/Python 3.11 first boot and systemd restart are not exercised.",
     "Spark, live databases, AWS model/index rebuilds and human evaluation are outside this app installation check."
   ],
   "snapshot": {
@@ -95,11 +94,13 @@
     "pyarrow": "21.0.0"
   },
   "result": "pass",
-  "source_commit": "318d0fdf7cba8165e7a159fdefe5b99ba671ba86",
+  "source_commit": "bbfadf7c965aa2e03f66ef8978099395c1e65f17",
   "pip_check": "No broken requirements found.",
   "prepared_release_crosscheck": {
     "matching_app_files": 21,
-    "result": "all bytes match",
-    "meaning": "Published app sources match the prepared S3 release; this does not read back the running EC2 filesystem."
+    "byte_identical_files": 10,
+    "line_ending_only_differences": 11,
+    "result": "all contents match; Windows Git checkout changes line endings in 11 text files",
+    "meaning": "Published app contents match the prepared S3 release; this does not read back the running EC2 filesystem."
   }
 }

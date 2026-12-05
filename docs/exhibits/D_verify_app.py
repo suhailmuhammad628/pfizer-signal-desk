@@ -28,10 +28,9 @@ app = repo / '07_app'
 output.mkdir(parents=True, exist_ok=True)
 report = {'time_utc': datetime.now(timezone.utc).isoformat(), 'python': sys.version,
           'platform': platform.platform(), 'python_executable': sys.executable,
-          'acquisition': 'Fresh authenticated GitHub ZIP checkout at main 318d0fd',
+          'acquisition': 'Repository supplied via --repo; record acquisition separately',
           'pages': [], 'interaction_checks': [], 'limits': [
-              'The Git credential helper could not authenticate; this is an archive checkout, not a completed git clone.',
-              'Local fresh install uses Windows/Python 3.12; AL2023/Python 3.11 first boot and systemd restart were not rerun.',
+              'Local app check; AL2023/Python 3.11 first boot and systemd restart are not exercised.',
               'Spark, live databases, AWS model/index rebuilds and human evaluation are outside this app installation check.']}
 
 def check(at, name):
