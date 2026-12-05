@@ -1,0 +1,68 @@
+PART D DEMO RUNBOOK (about 2–3 minutes)
+
+Before recording
+- Connect to the Emory VPN and open http://10.99.25.151:8501/.
+- Use the deployed four-page app. Keep the EC2 instance running for the demo.
+- Open Label Review on ABEMACICLIB / Diarrhoea, with Only differing results off.
+- Do not describe saved answers as newly generated during the demo.
+
+0:00–0:25 | Overview
+Click Overview. Point to Reports scored and Reports per year.
+Say: "Our pipeline processed 13.84 million FAERS reports from 2016 to 2025.
+The dashboard shows about 13.81 million reports with a suspect drug and a reaction.
+These charts summarize reporting patterns; they do not measure incidence or causation."
+
+0:25–0:45 | Signal Explorer
+Click Signal Explorer. Select CDK4/6 inhibitor, then ABEMACICLIB (Verzenio).
+Point to the reaction table and the signal/report-count filters.
+Say: "The warehouse scores drug–reaction pairs using PRR, ROR and chi-square.
+This page shows the 2025 Q4 snapshot, with filters for a drug, reporting count
+and screening criteria. A flag tells reviewers what to examine next."
+
+0:45–1:25 | Label Review and citation
+Click Label Review. Choose ABEMACICLIB / Diarrhoea.
+Point to the two chunk budgets, quotation, section, version/date and FDA link.
+Open Read surrounding text; optionally open the FDA link in a separate tab.
+Say: "The label workflow retrieved evidence from FDA prescribing information.
+Here we compare results from 128- and 224-token chunks. Both saved outputs select
+supporting text for diarrhoea. Each citation includes the exact quotation, section
+and label version, so a reviewer can inspect its context and original source."
+
+1:25–1:50 | Disagreement and uncertainty
+Turn on Only differing results. Choose DABIGATRAN / Gastrointestinal haemorrhage.
+Say: "This filter highlights two questions where the chunk settings disagree.
+For this example, one result is Labeled and the other is Uncertain. Uncertain
+means the retrieved evidence did not establish the event; it does not prove
+that the event is absent from the label or represents a new safety finding."
+
+1:50–2:15 | Data Quality and limits
+Click Data Quality and point to pipeline checks.
+Say: "The quality page traces counts to saved pipeline checks. The batch includes
+28 questions across 14 drugs and 56 checker outputs. All 26 Labeled quotations
+match their stored sources, but correct quotation is different from correct
+adverse-effect interpretation. Final accuracy awaits independent human evaluation."
+
+2:15–2:30 | Deployment/status
+Say: "The four pages run on an EC2 private IP through the Emory VPN. This release
+is a read-only preview serving the saved outputs. The database schemas are prepared;
+live persistence and reviewer-decision write-back are separate integration work."
+
+Likely questions
+Why 15 drugs but only 14 in Label Review? Labels cover all 15. Molnupiravir has
+no qualifying prioritized signal in 2025 Q4. The initial batch uses the top two
+signals for each of the other 14 drugs, not all 139 prioritized signals.
+
+What does the small model do? The CPU checker uses quantized Qwen2.5-0.5B-Instruct
+to select among eligible retrieved passages. The application attaches a verified
+quotation and templated explanation; this is not an unrestricted clinical assistant.
+
+Are these the labels from 2025? The retained labels can have later effective dates.
+This checker compares against the retained label snapshot, not a historical
+reconstruction of what was labeled in the FAERS quarter.
+
+Which chunk configuration won? The table currently reports preliminary selected-
+reference-span results. No final winner or human-adjudicated accuracy has been declared.
+
+Was the AWS server rebuilt for the fresh-install check? No. A new local environment
+tested the published app without modifying the existing EC2 server. AL2023 first-
+boot provisioning and systemd restart were not repeated in that local test.

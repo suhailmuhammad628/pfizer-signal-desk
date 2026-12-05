@@ -1,0 +1,105 @@
+{
+  "time_utc": "2026-12-05T01:18:48.370291+00:00",
+  "python": "3.12.16 (main, Oct 26 2026, 14:10:56) [MSC v.1944 64 bit (AMD64)]",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python_executable": "<isolated fresh-install virtual environment>/python",
+  "acquisition": "Fresh authenticated GitHub ZIP checkout at main 318d0fd",
+  "pages": [
+    {
+      "page": "review_queue",
+      "titles": [
+        "Label review queue"
+      ],
+      "metrics": 0,
+      "tables": 0,
+      "exceptions": 0,
+      "error_messages": 0
+    },
+    {
+      "page": "overview",
+      "titles": [
+        "Overview"
+      ],
+      "metrics": 4,
+      "tables": 4,
+      "exceptions": 0,
+      "error_messages": 0
+    },
+    {
+      "page": "signal_explorer",
+      "titles": [
+        "Signal Explorer"
+      ],
+      "metrics": 3,
+      "tables": 2,
+      "exceptions": 0,
+      "error_messages": 0
+    },
+    {
+      "page": "data_quality",
+      "titles": [
+        "Data quality"
+      ],
+      "metrics": 4,
+      "tables": 3,
+      "exceptions": 0,
+      "error_messages": 0
+    }
+  ],
+  "interaction_checks": [
+    {
+      "label_review_cases": 28,
+      "drugs": 14,
+      "disagreement_filter_drugs": [
+        "DABIGATRAN",
+        "RIBOCICLIB"
+      ]
+    },
+    {
+      "explorer_drugs": 15,
+      "evans_filter_off": "pass",
+      "minimum_report_filter": "pass"
+    }
+  ],
+  "limits": [
+    "The Git credential helper could not authenticate; this is an archive checkout, not a completed git clone.",
+    "Local fresh install uses Windows/Python 3.12; AL2023/Python 3.11 first boot and systemd restart were not rerun.",
+    "Spark, live databases, AWS model/index rebuilds and human evaluation are outside this app installation check."
+  ],
+  "snapshot": {
+    "checker_outputs": 56,
+    "questions": 28,
+    "configuration_counts": {
+      "minilm_input_128": 28,
+      "minilm_input_224": 28
+    },
+    "source_checked_labeled_quotes": 26,
+    "label_documents": 17
+  },
+  "python_source_syntax": "all repository Python files parse",
+  "database_audit": {
+    "app_database_imports": [],
+    "mode": "CSV/JSONL snapshots",
+    "finding": "No live database connector is present in the published app sources."
+  },
+  "local_http": {
+    "health": "ok",
+    "root_http_status": 200,
+    "bind": "loopback only"
+  },
+  "installed_versions": {
+    "streamlit": "1.51.0",
+    "pandas": "2.3.3",
+    "altair": "5.5.0",
+    "numpy": "2.5.5",
+    "pyarrow": "21.0.0"
+  },
+  "result": "pass",
+  "source_commit": "318d0fdf7cba8165e7a159fdefe5b99ba671ba86",
+  "pip_check": "No broken requirements found.",
+  "prepared_release_crosscheck": {
+    "matching_app_files": 21,
+    "result": "all bytes match",
+    "meaning": "Published app sources match the prepared S3 release; this does not read back the running EC2 filesystem."
+  }
+}
