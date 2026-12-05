@@ -22,7 +22,7 @@ We also created 20 review cases from flagged signals using a demonstration prior
 
 ## 3.2 MongoDB document database
 
-We used MongoDB for the case-level FAERS documents because a report can contain multiple drugs and reactions. Preserving the original nested JSON makes it possible to retrieve the full report without joining several relational tables. The development database contains the `faers_reports`, `drug_labels` and `rag_audit_log` collections [MongoDB collection listing]. The last two collections were prepared for Part D's FDA label and RAG integration, but their population has not been verified.
+We used MongoDB for the case-level FAERS documents because a report can contain multiple drugs and reactions. Preserving the original nested JSON makes it possible to retrieve the full report without joining several relational tables. The development database contains the `faers_reports`, `drug_labels` and `rag_audit_log` collections [MongoDB collection listing]. We integrated 17 FDA label documents covering all 15 products and 56 RAG audit records from Part D. MySQL also contains 17 matching label records. All 28 RAG questions matched operational signals. Both configurations agreed on 26 classifications: 12 labeled and 14 uncertain. Two disagreements were retained in MongoDB without updating MySQL, leaving 113 pending signals. Configuration agreement was 92.9%, which does not represent clinical accuracy. Human evaluation remains pending.
 
 The Python loader streams compressed JSON Lines from S3 and writes documents in batches of 250 using upserts keyed by `safetyreportid` [load_mongo.py]. We imported 139,061 reports from 8 files in 322.43 seconds. The total source records, distinct report IDs and MongoDB document count were identical, with no duplicate source IDs in this extract [mongo_import.log]. This import uses the original 2024–2025 scoped dataset, not the full ten-year warehouse [Part A staging update; mongo_import.log].
 
@@ -42,14 +42,14 @@ To connect the operational review process back to the analytical warehouse, we u
 
 S3 destination: `s3://aws-logs-994185520578-us-east-1/pfizer/review_decisions/review_decisions.tsv`.
 
-The file contains decision ID, case ID, reviewer ID, decision, comments and decision timestamp without a header. This completes the tested development feedback loop from MySQL to S3. Part C can use the output to build a review fact table once read permissions and integration are confirmed. Production deployment is a separate step and has not yet been verified.
+The file contains decision ID, case ID, reviewer ID, decision, comments and decision timestamp without a header. This completes the tested development feedback loop from MySQL to S3. Part C confirmed cross-account read access to the exported file. The warehouse review fact table remains a documented design rather than an implemented table. Production deployment is a separate step and has not yet been verified.
 
 ---
 
 # Section 7 — Limitations (Member B contribution)
 
 - The document database uses the 2024–2025 scoped FAERS extract, while the gold warehouse covers 2016–2025 [Part A staging update; Part C gold update]. Historical dashboard signals may therefore have no corresponding MongoDB case-level documents. Name-based drug matching in the MongoDB drill-down may also differ from the warehouse's harmonized mappings.
-- Manufacturer assignments are simplified to one company per product, and PRR-based case priority is a demonstration rule, not a clinically validated risk assessment. FDA label/RAG persistence and production deployment still require integration testing. The Sqoop loop was demonstrated using one synthetic decision [Sqoop output], not a live production workload.
+- Manufacturer assignments are simplified to one company per product, and PRR-based case priority is a demonstration rule, not a clinically validated risk assessment. FDA label and RAG persistence were verified in development, but human evaluation and production deployment remain pending. The Sqoop loop was demonstrated using one synthetic decision [Sqoop output], not a live production workload.
 
 # Section 8 — AI use (Member B contribution)
 

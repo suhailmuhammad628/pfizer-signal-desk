@@ -311,7 +311,7 @@ Code is in `03_warehouse/`; saved query outputs are in `03_warehouse/results/`.
 | `dim_reporter` | reporter type | `is_health_professional` |
 | `dim_seriousness` | combination of the 7 seriousness flags | `most_severe` outcome |
 
-A review fact table will be added once the reviewer decisions are exported from MySQL with Sqoop.
+The Sqoop export and cross-account read access were verified. The review fact table remains a documented design rather than an implemented table.
 
 ### Environment
 
@@ -432,7 +432,37 @@ python -u 05_mongodb/load_mongo.py | tee mongo_import.log
 mongosh -u pfizer_app --authenticationDatabase pfizer_safety --file 05_mongodb/mongo_queries.js --password | tee mongo_queries.log
 ```
 
-The Python loader prompts for the MongoDB password if `MONGO_PASSWORD` is unset. It streams gzip JSON Lines, preserves nested drug/reaction arrays and uses report IDs as `_id` for upserts. Default expected count: 139061. `MONGO_HOST`, `MONGO_PORT`, `MONGO_USER`, `FAERS_BUCKET`, `FAERS_PREFIX` and `FAERS_EXPECTED_COUNT` are configurable. The query script creates lookup indexes and runs report-level aggregations. Label and audit collections are created but their content/integration is not yet verified; coordinate with Part D.
+The Python loader prompts for the MongoDB password if `MONGO_PASSWORD` is unset. It streams gzip JSON Lines, preserves nested drug/reaction arrays and uses report IDs as `_id` for upserts. Default expected count: 139061. `MONGO_HOST`, `MONGO_PORT`, `MONGO_USER`, `FAERS_BUCKET`, `FAERS_PREFIX` and `FAERS_EXPECTED_COUNT` are configurable. The query script creates lookup indexes and runs report-level aggregations. FDA label and RAG integration has been completed and verified in the development environment.
+
+### FDA label and RAG integration
+
+Run the following loaders from the repository root on the EC2 processing host:
+
+```bash
+source ~/pfizer_env/bin/activate
+python -u 05_mongodb/load_labels.py
+python -u 05_mongodb/load_labels.py --apply
+python -u 05_mongodb/load_rag_results.py
+python -u 05_mongodb/load_rag_results.py --apply
+```
+
+Verified development results:
+
+| Metric | Result |
+|---|---:|
+| MySQL label records | 17 |
+| MongoDB label documents | 17 |
+| Products covered | 15/15 |
+| RAG questions matched | 28/28 |
+| MongoDB RAG audit documents | 56 |
+| Labeled signals | 12 |
+| Uncertain signals | 14 |
+| Pending signals | 113 |
+| Configuration agreement | 92.9% |
+
+Two disagreements were retained in MongoDB without updating MySQL.
+Human evaluation and production deployment remain pending.
+
 
 ### Sqoop write-back
 
@@ -444,7 +474,7 @@ bash 08_orchestration/sqoop_review_decisions.sh
 
 The script defaults to local MapReduce mode and uses one mapper so the loopback tunnel is reachable. Set `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_DATABASE`, and `S3_DEST` as needed. The EMR role must have write access to the destination. The tested manual Sqoop command extracted one synthetic decision and the S3 upload was verified; the packaged wrapper should be tested when deployed. The export is a headerless TSV with columns `decision_id`, `case_id`, `reviewer_id`, `decision`, `comments`, `decision_at`. The default export overwrites the existing S3 object on rerun.
 
-Output: `s3://aws-logs-994185520578-us-east-1/pfizer/review_decisions/review_decisions.tsv` (Part C's cross-account read access still needs confirmation).
+Output: `s3://aws-logs-994185520578-us-east-1/pfizer/review_decisions/review_decisions.tsv` (Part C confirmed cross-account read access).
 
 ### Measured development results
 
@@ -464,7 +494,7 @@ Output: `s3://aws-logs-994185520578-us-east-1/pfizer/review_decisions/review_dec
 | Seeded review cases / synthetic decision | 20 / 1 | Workbench results |
 | Sqoop retrieved / S3 object size | 1 / 100 bytes | Sqoop result and S3 listing |
 
-The marts are based on Part C's 2016–2025 warehouse, while the tested MongoDB import uses the original 2024–2025 scoped extract. The operational signal table contains the prioritized subset (2025 Q4), not all warehouse signals. FAERS reporting counts do not establish incidence or causation. Production deployment and FDA label/RAG integration remain to be verified with Part D. AI helped draft and troubleshoot code; the owner executed it and verified counts, joins, logs and the exported record.
+The marts are based on Part C's 2016–2025 warehouse, while the tested MongoDB import uses the original 2024–2025 scoped extract. The operational signal table contains the prioritized subset (2025 Q4), not all warehouse signals. FAERS reporting counts do not establish incidence or causation. FDA label and RAG integration is verified in development. Production deployment remains pending. AI helped draft and troubleshoot code; the owner executed it and verified counts, joins, logs and the exported record.
 
 ## RAG label checker and Streamlit app (Zhu Zijing)
 
