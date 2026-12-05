@@ -514,62 +514,174 @@ Signal Explorer, Data Quality and Label Review. The Label Review page displays
 both checker outputs and links each cited claim to its label record. Team page
 integration is complete.
 
-### AWS EC2 app deployment
+## AWS deployment (Streamlit app)
 
-Verified application endpoint: **http://10.99.25.151:8501/** (4 December 2026).
-This is a private IP address. Connect to the Emory network/VPN with a route to
-the school AWS VPC before opening it; it is not a public Internet endpoint.
-The four pages were opened successfully at this address.
+Status: the deployed app is a **read-only preview**. It reads the CSV and JSONL
+files packaged under `07_app/data/` and is not yet connected to RDS or MongoDB.
+The shared `streamlit_app.py` entry point loads Overview, Signal Explorer,
+Data Quality and Label Review; team page integration is complete.
 
-The current app serves the CSV/JSON snapshots included under `07_app/data/`.
-The Label Review snapshot contains 56 checker outputs for 28 drug-reaction
-questions across 14 drugs. Preparing labels, embeddings and checker outputs
-runs separately from serving the app; the web server does not need to rerun
-Spark or the model batch for each page view.
+Current deployment: **http://10.99.25.151:8501/**. All four pages were opened
+successfully on 4 December 2026.
 
-To reproduce this file-backed deployment on a Linux EC2 host with Git and
-Python 3 installed:
+### Network constraints (AWS@Emory)
 
-1. Connect to the school AWS network and SSH to the EC2 host with your own key
-   and its OS login user. Permit inbound TCP 8501 from the authorized school/VPN
-   network in the instance security group.
-2. Clone the private repository using your own GitHub access, or pull the latest
-   `main` in an existing checkout. Run from the repository root:
+For the deployed course environment:
+
+- There is no internet gateway or public subnet available to this deployment;
+  the MGMT subnets are reserved for IT.
+- Use Private subnet 1 or 2. Outbound traffic works; inbound access from the
+  public Internet does not.
+- Access uses the instance's private IP with the Emory VPN connected, as
+  confirmed by the TA.
+
+### Steps
+
+1. Package the `07_app/` folder at the ZIP root, including its `data/`, `views/`,
+   `.streamlit/` and `requirements.txt` files. Upload it to
+   `s3://<bucket>/d/app/releases/<release>/07_app.zip`. The release prepared for
+   this deployment is
+   `s3://isom671-faers-inaya-414061810288/d/app/releases/20261204-preview/07_app.zip`.
+2. In EC2, choose **Launch instance** with these settings:
+
+   | Setting | Value |
+   |---|---|
+   | AMI | Amazon Linux 2023 |
+   | Instance type | t3.medium |
+   | Key pair | The existing team key pair |
+   | Subnet | Private subnet 1 (not MGMT); Private subnet 2 is also available |
+   | Auto-assign public IP | Disable |
+   | Storage | 20 GiB gp3 |
+   | IAM instance profile | EC2_student_role, with read access to the release in S3 |
+
+3. Use these tested security-group inbound rules, with source `10.0.0.0/8`:
+   TCP 22 for SSH and TCP 8501 for Streamlit. Check that the second rule's port
+   range is **8501**, not **0**. This documents the course VPC/VPN setup.
+4. Paste the following into **Advanced details > User data**. Change the bucket
+   and release variables for a different release or AWS account. This is a
+   first-boot setup script; later app updates use the commands below.
 
    ```bash
-   git clone https://github.com/suhailmuhammad628/pfizer-signal-desk.git
-   cd pfizer-signal-desk
-   python3 -m venv .venv
-   source .venv/bin/activate
-   python -m pip install -r 07_app/requirements.txt
+   #!/bin/bash
+   exec > /var/log/user-data.log 2>&1
+   set -euxo pipefail
+
+   APP_BUCKET="isom671-faers-inaya-414061810288"
+   APP_RELEASE="20261204-preview"
+
+   dnf install -y python3.11 python3.11-pip unzip
+   mkdir -p /opt/app
+   cd /opt/app
+
+   aws s3 cp "s3://${APP_BUCKET}/d/app/releases/${APP_RELEASE}/07_app.zip" app.zip --region us-east-1
+   unzip -o app.zip
+
+   python3.11 -m venv /opt/app/venv
+   /opt/app/venv/bin/python -m pip install -r /opt/app/07_app/requirements.txt
+
+   cat > /etc/systemd/system/streamlit.service <<'EOF'
+   [Unit]
+   Description=Streamlit Signal Desk
+   After=network.target
+
+   [Service]
+   WorkingDirectory=/opt/app/07_app
+   ExecStart=/opt/app/venv/bin/streamlit run streamlit_app.py --server.port 8501 --server.address 0.0.0.0 --server.headless true
+   Restart=always
+   RestartSec=5
+
+   [Install]
+   WantedBy=multi-user.target
+   EOF
+
+   systemctl daemon-reload
+   systemctl enable --now streamlit
    ```
 
-3. Start Streamlit on the EC2 network interface. The following is a reproducible
-   background launch command; it does not establish the existing host's service
-   manager configuration:
+   Install application dependencies from the repository's `requirements.txt`.
+   The current app uses Streamlit with pandas/Altair dependencies; a separate,
+   unpinned `pip install streamlit pandas plotly` is not needed for these pages.
+5. Allow about five minutes for package installation and startup, then copy the
+   private IPv4 address from the instance page. If startup is still incomplete,
+   inspect the service and user-data logs rather than relying on the wait time.
+6. Connect to the Emory VPN and open `http://<private-ip>:8501/`.
 
-   ```bash
-   nohup .venv/bin/python -m streamlit run 07_app/streamlit_app.py \
-     --server.address 0.0.0.0 --server.port 8501 --server.headless true \
-     > streamlit.log 2>&1 < /dev/null &
-   ```
+### Verify
 
-4. Check the server health, then open the private endpoint and each navigation
-   page (Overview, Signal Explorer, Data Quality and Label Review):
+From Windows PowerShell on the VPN:
 
-   ```bash
-   curl --fail http://127.0.0.1:8501/_stcore/health
-   tail -n 50 streamlit.log
-   ```
+```powershell
+Test-NetConnection 10.99.25.151 -Port 8501
+```
 
-   A healthy server returns `ok`. `nohup` keeps the process running after SSH
-   disconnects; it does not configure automatic restart after EC2 stops or reboots.
+Expect `TcpTestSucceeded : True`. On the EC2 instance:
 
-Deployment verification covers the four file-backed pages. Live MySQL/MongoDB
-connections, review-decision write-back and on-demand model inference have not
-been verified in this deployed app. Human-adjudicated checker accuracy and
-final chunk-size selection also remain pending. Keep credentials and private
-keys outside the repository.
+```bash
+sudo systemctl status streamlit --no-pager
+curl --fail http://127.0.0.1:8501/_stcore/health
+sudo tail -n 50 /var/log/user-data.log
+```
+
+A healthy Streamlit server returns `ok` from the health endpoint. Open all four
+pages and test the drug/reaction filters, disagreement filter and FDA label links.
+
+### Update the app
+
+Upload a new ZIP with the same folder structure to a new S3 release prefix,
+then run on the instance. Set `APP_RELEASE` to that uploaded release:
+
+```bash
+APP_BUCKET="isom671-faers-inaya-414061810288"
+APP_RELEASE="YOUR_NEW_RELEASE"
+sudo aws s3 cp "s3://${APP_BUCKET}/d/app/releases/${APP_RELEASE}/07_app.zip" /opt/app/app.zip --region us-east-1
+sudo unzip -o /opt/app/app.zip -d /opt/app
+sudo /opt/app/venv/bin/python -m pip install -r /opt/app/07_app/requirements.txt
+sudo systemctl restart streamlit
+sudo systemctl status streamlit --no-pager
+curl --fail http://127.0.0.1:8501/_stcore/health
+```
+
+The initial User data setup creates files under `/opt/app` as root, so the update
+commands use `sudo`. Reinstalling requirements also applies dependency changes.
+
+### Operations and limits
+
+- `systemctl enable --now streamlit` enables startup at boot. After a stop/start,
+  the service starts when EC2 boots; stopping the instance still makes the app
+  unavailable until the instance is started. The same instance retains its private
+  IP across stop/start; a replacement instance may have a different address.
+- The URL requires Emory VPN/network access to the private VPC.
+- Label Review shows the top two available signals per drug from the 2025 Q4
+  screening list: 28 of 139 signals across 14 drugs, with 56 checker outputs
+  comparing the two chunk budgets.
+- Signal Explorer shows 2025 Q4 only. Overview shows **annual reporting trends
+  for 2016–2025**, plus cross-quarter summary comparisons; it does not provide
+  an interactive quarterly trend chart.
+- Live RDS/MySQL and MongoDB connections, review-decision write-back and on-demand
+  model inference remain pending for the deployed app. Human-adjudicated checker
+  accuracy and final chunk-size selection also remain pending.
+
+### Troubleshooting
+
+| Symptom | Checks |
+|---|---|
+| Browser reports connection refused | Check `sudo systemctl status streamlit`; the process may not have started yet. |
+| Port 8501 times out | Check the VPN connection, private IP, instance state and security-group source/port rules. |
+| `AccessDenied` in user-data.log | Check the instance role, bucket policy and release S3 path. |
+| `ModuleNotFoundError` | Add the missing dependency to `07_app/requirements.txt`, reinstall requirements and restart the service. |
+| Service fails after installation | Read `sudo journalctl -u streamlit -n 100 --no-pager` and `/var/log/user-data.log`. |
+
+### Deployment AI assistance
+
+These deployment notes were drafted with assistance from Claude and edited with
+Codex. The author executed the deployment on EC2 and verified the running app.
+Codex also checked that all four pages rendered in a browser. The User data
+snippet is documented for reproduction; changes to it still require a fresh
+deployment test.
+
+AWS references: [EC2 User data](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/user-data.html),
+[EC2 private IP addressing](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-instance-addressing.html),
+and [Python on Amazon Linux 2023](https://docs.aws.amazon.com/linux/al2023/ug/python.html).
 
 ---
 
