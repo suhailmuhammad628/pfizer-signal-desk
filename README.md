@@ -1,4 +1,4 @@
-# Pfizer Signal Desk: Label-Aware Drug Safety Surveillance on FAERS
+# Pfizer Signal Desk: Label-Aware Drug Safety Surveillance on FAERS (FDA Adverse Event Reporting System)
 
 ISOM 671 Managing Big Data, Group Project
 
